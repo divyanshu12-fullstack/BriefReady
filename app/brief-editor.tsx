@@ -24,6 +24,8 @@ import {
 } from "../lib/review";
 
 const statuses: Record<Status, string> = { confirmed: "Confirmed", unclear: "Unclear", missing: "Missing" };
+const filters = { all: "All", ...statuses } as const;
+type ReviewFilter = keyof typeof filters;
 const methods = { ai: "AI-assisted review", local: "Local review", manual: "Manual review" };
 const kinds: Record<ItemKind, string> = { deliverable: "Deliverable", detail: "Project detail", exclusion: "Explicit exclusion" };
 
@@ -36,7 +38,9 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   const [pending, setPending] = useState(false);
   const [inputError, setInputError] = useState("");
   const [editingItem, setEditingItem] = useState<string | null>(null);
-  const [highlight, setHighlight] = useState<Evidence | null>(null);
+  const [filter, setFilter] = useState<ReviewFilter>("all");
+  const [showOriginal, setShowOriginal] = useState(false);
+  const [highlight, setHighlight] = useState<(Evidence & { itemId: string }) | null>(null);
   const [briefOverride, setBriefOverride] = useState<string | null>(null);
   const [questionsOverride, setQuestionsOverride] = useState<string | null>(null);
   const [draftSession, setDraftSession] = useState(0);
@@ -45,6 +49,8 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const highlightMark = useRef<HTMLElement>(null);
   const sources = getSources(original);
+  const visibleItems = review?.items.filter((item) => filter === "all" || item.status === filter || item.id === editingItem) ?? [];
+  const hasRequestEdits = Boolean(review && input !== original);
 
   useEffect(() => {
     if (highlight && !editingRequest) {
@@ -54,11 +60,14 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   }, [highlight, editingRequest]);
 
   function openReview(source: string, result: Review) {
+    setInput(source);
     setOriginal(source);
     setReview(result);
     setEditingRequest(false);
     setEditingItem(null);
     setHighlight(null);
+    setShowOriginal(false);
+    setFilter("all");
     setBriefOverride(null);
     setQuestionsOverride(null);
     setDraftSession((session) => session + 1);
@@ -108,9 +117,15 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
 
   function editRequest() {
     setEditingRequest(true);
-    setInput(original);
+    setHighlight(null);
     setInputError("");
     requestAnimationFrame(() => requestField.current?.focus());
+  }
+
+  function cancelRequestEdit() {
+    setInput(original);
+    setInputError("");
+    setEditingRequest(false);
   }
 
   function saveItem(item: ReviewItem) {
@@ -122,13 +137,23 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
     setEditingItem(null);
   }
 
-  function showEvidence(evidence: Evidence) {
+  function showEvidence(itemId: string, evidence: Evidence) {
+    if (pending) return;
     setEditingRequest(false);
-    setHighlight({ ...evidence });
+    setHighlight({ ...evidence, itemId });
+  }
+
+  function returnToReviewItem() {
+    const itemId = highlight?.itemId;
+    if (!itemId) return;
+    const item = review?.items.find((entry) => entry.id === itemId);
+    if (item && filter !== "all" && filter !== item.status) setFilter(item.status);
+    setHighlight(null);
+    requestAnimationFrame(() => (document.getElementById(`evidence-${itemId}`) ?? resultHeading.current)?.focus());
   }
 
   function addClientReply(reply: string): ReturnType<typeof appendReply> {
-    if (pending || (editingRequest && input !== original)) {
+    if (pending || hasRequestEdits) {
       return { error: "Finish or cancel the current request edit before adding a reply." };
     }
     const result = appendReply(original, reply);
@@ -156,13 +181,21 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
           <p>Paste the messages and notes you have. Check what’s agreed, then ask about the decisions that could change your quote.</p>
         </div>
 
+        {review && (
+          <nav className="workflow-nav" aria-label="Project workflow">
+            <a href="#review-title">Review</a>
+            <a href="#brief-and-questions">Brief &amp; questions</a>
+            <a href="#scope-workflow">Reply &amp; scope</a>
+          </nav>
+        )}
+
         <div className="workbench">
           <section className="panel request-panel" aria-labelledby="request-title">
             <div className="panel-heading">
               <h2 id="request-title">{editingRequest ? "Project request" : "Original request"}</h2>
               {editingRequest
                 ? <button type="button" className="quiet" disabled={pending} onClick={() => { setInput(exampleRequest); setInputError(""); requestField.current?.focus(); }}>Load example</button>
-                : <button type="button" className="quiet" onClick={editRequest}>Edit request</button>}
+                : <button type="button" className="quiet" onClick={editRequest}>{hasRequestEdits ? "Continue editing request" : "Edit request"}</button>}
             </div>
             {editingRequest ? (
               <form onSubmit={submitReview}>
@@ -190,16 +223,28 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                 <div className="actions">
                   <button type="submit" className="primary" disabled={pending}>{pending ? "Reviewing…" : review ? "Review updated request" : "Review request"}</button>
                   <button type="button" className="quiet" disabled={pending} onClick={startManualReview}>Review manually</button>
-                  {review && <button type="button" className="quiet" disabled={pending} onClick={() => { setEditingRequest(false); setInputError(""); }}>Cancel edit</button>}
+                  {review && <button type="button" className="quiet" disabled={pending} onClick={cancelRequestEdit}>Cancel edit</button>}
                 </div>
                 {review && <p className="field-help">Reviewing the updated request replaces the current review and draft.</p>}
               </form>
             ) : (
               <>
-                <p className="field-help">Select a quoted excerpt in the review to find it here.</p>
-                <pre className="original">{highlight
-                  ? <>{original.slice(0, highlight.start)}<mark ref={highlightMark} tabIndex={-1}>{original.slice(highlight.start, highlight.end)}</mark>{original.slice(highlight.end)}</>
-                  : original}</pre>
+                <div className="source-actions">
+                  <button
+                    type="button"
+                    className="quiet source-toggle"
+                    aria-controls="original-content"
+                    aria-expanded={showOriginal || Boolean(highlight)}
+                    onClick={() => { setShowOriginal(!showOriginal && !highlight); setHighlight(null); }}
+                  >{showOriginal || highlight ? "Hide original text" : "Show original text"}</button>
+                  {highlight && <button type="button" className="quiet source-return" onClick={returnToReviewItem}>Back to review item</button>}
+                </div>
+                <div id="original-content" className="original-content" data-expanded={showOriginal || Boolean(highlight)}>
+                  <p className="field-help">Select a quoted excerpt in the review to find it here.</p>
+                  <pre className="original">{highlight
+                    ? <>{original.slice(0, highlight.start)}<mark ref={highlightMark} tabIndex={-1}>{original.slice(highlight.start, highlight.end)}</mark>{original.slice(highlight.end)}</>
+                    : original}</pre>
+                </div>
               </>
             )}
           </section>
@@ -218,12 +263,16 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
             ) : (
               <>
                 <p className="field-help">{review.notice ?? "Check the wording against the original before sharing your brief."}</p>
-                <div className="status-key status-counts" aria-label="Review totals">
-                  {Object.entries(statuses).map(([status, label]) => <span key={status} className={`status ${status}`}>{label} <b>{review.items.filter((item) => item.status === status).length}</b></span>)}
+                <div className="review-filters" role="group" aria-label="Filter review by status">
+                  {(Object.entries(filters) as [ReviewFilter, string][]).map(([value, label]) => (
+                    <button key={value} type="button" className="filter-button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
+                      {label} <span>{value === "all" ? review.items.length : review.items.filter((item) => item.status === value).length}</span>
+                    </button>
+                  ))}
                 </div>
-                <a className="quiet workflow-link" href="#scope-workflow">Add a client reply or save scope</a>
                 <div className="items">
-                  {review.items.map((item) => (
+                  {visibleItems.length === 0 && <p className="filter-empty">No {filters[filter].toLowerCase()} items in this review.</p>}
+                  {visibleItems.map((item) => (
                     <article className="item" key={item.id}>
                       <div className="item-heading">
                         <span className={`status ${item.status}`}>{statuses[item.status]}</span>
@@ -232,12 +281,23 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                       </div>
                       <p className="item-summary">{item.summary}</p>
                       {item.evidence && (
-                        <button type="button" className="evidence" onClick={() => showEvidence(item.evidence!)}>
+                        <button
+                          type="button"
+                          className="evidence"
+                          id={`evidence-${item.id}`}
+                          aria-controls="original-content"
+                          aria-pressed={highlight?.itemId === item.id}
+                          disabled={pending}
+                          onClick={() => showEvidence(item.id, item.evidence!)}
+                        >
                           <span>{sources.find((source) => source.id === item.evidence?.sourceId)?.label}</span>
                           <q>{item.evidence.quote}</q>
                         </button>
                       )}
-                      {editingItem === item.id && <ItemEditor item={item} sources={sources} onSave={saveItem} onCancel={() => setEditingItem(null)} />}
+                      {editingItem === item.id && <ItemEditor item={item} sources={sources} onSave={(updated) => {
+                        saveItem(updated);
+                        if (filter !== "all" && filter !== updated.status) setFilter(updated.status);
+                      }} onCancel={() => setEditingItem(null)} />}
                     </article>
                   ))}
                 </div>
@@ -250,7 +310,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
         </div>
 
         {review && (
-          <div className="outputs">
+          <div className="outputs" id="brief-and-questions" tabIndex={-1}>
             <CopyEditor id="draft-brief" title="Draft brief" help="Edit the brief and checklist before copying." label="Copy brief" value={briefOverride ?? createBrief(review.items)} onChange={setBriefOverride} reset={briefOverride === null ? undefined : () => setBriefOverride(null)} />
             <CopyEditor id="client-questions" title="Questions for the client" help="Up to three open decisions to confirm before quoting." label="Copy questions" value={questionsOverride ?? createQuestions(review.items)} onChange={setQuestionsOverride} reset={questionsOverride === null ? undefined : () => setQuestionsOverride(null)} />
           </div>
@@ -347,14 +407,17 @@ function CopyEditor({ id, title, help, label, value, onChange, reset }: {
 
   return (
     <section className="panel output-panel" aria-labelledby={`${id}-title`}>
-      <div className="panel-heading"><h2 id={`${id}-title`}><label htmlFor={id}>{title}</label></h2></div>
-      <p className="field-help" id={`${id}-help`}>{help}</p>
-      <textarea id={id} ref={field} aria-describedby={`${id}-help`} value={value} onChange={(event) => { setMessage(""); onChange(event.target.value); }} rows={9} />
-      <div className="actions">
-        <button type="button" className="primary" disabled={!value.trim()} onClick={copy}>{label}</button>
-        {reset && <button type="button" className="quiet" onClick={() => { setMessage(""); reset(); }}>Regenerate from review</button>}
+      <div className="panel-heading">
+        <h2 id={`${id}-title`}><label htmlFor={id}>{title}</label></h2>
+        <button type="button" className="primary copy-action" disabled={!value.trim()} onClick={copy}>{label}</button>
+      </div>
+      <div className="output-help">
+        <p className="field-help" id={`${id}-help`}>{help}</p>
         <span className="copy-message" role="status">{message}</span>
       </div>
+      <textarea id={id} ref={field} aria-describedby={`${id}-help`} value={value} onChange={(event) => { setMessage(""); onChange(event.target.value); }} rows={9} />
+      {reset && <p className="field-help edited-output">Your manual edits stay here until you regenerate this text from the review.</p>}
+      {reset && <button type="button" className="quiet" onClick={() => { setMessage(""); reset(); }}>Regenerate from review</button>}
     </section>
   );
 }

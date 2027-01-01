@@ -92,7 +92,6 @@ export function ScopeWorkflow({ original, review, sources, draftSession, onAppen
         </label>
       </div>
       {fileError && <p className="error" role="alert">{fileError}</p>}
-      {fileMessage && <p className="field-help" role="status">{fileMessage}</p>}
 
       {review && (
         <div className="scope-grid">
@@ -118,6 +117,10 @@ export function ScopeWorkflow({ original, review, sources, draftSession, onAppen
             <p className="field-help">
               Approved by {scope.approval.by} · Recorded {new Date(scope.approval.recordedAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
             </p>
+            <div className="actions scope-download">
+              <button type="button" className="primary" onClick={() => downloadScope(scope)}>Download scope file</button>
+              {fileMessage && <span className="copy-message" role="status">{fileMessage}</span>}
+            </div>
             <blockquote className="approval-quote">{scope.approval.message}</blockquote>
             {(["deliverable", "detail", "exclusion"] as const).map((kind) => {
               const items = scope.items.filter((item) => item.kind === kind);
@@ -139,7 +142,6 @@ export function ScopeWorkflow({ original, review, sources, draftSession, onAppen
                 <ul>{scope.openDecisions.map((decision, index) => <li key={index}>{decision}</li>)}</ul>
               </details>
             )}
-            <div className="actions"><button type="button" className="primary" onClick={() => downloadScope(scope)}>Download scope file</button></div>
             <p className="field-help">The file contains approved excerpts and the approval message. Keep it with your project records.</p>
           </section>
 
@@ -200,11 +202,17 @@ function ReplyReview({ original, items, onAppend, onApply }: {
           placeholder="One page works. Please use WhatsApp for trial enquiries."
         />
         {error && <p className="error" id="reply-error" role="alert">{error}</p>}
-        <div className="actions"><button type="submit" className="primary">Review reply</button></div>
+        <div className="actions">
+          <button type="submit" className="primary">Review reply</button>
+          <a className="quiet workflow-link" href="#approval-title">Go to approval</a>
+        </div>
       </form>
       {message && <p className="field-help" role="status">{message}</p>}
       {updates.map((item) => (
-        <ReplyUpdate key={item.id} item={item} current={items} onApply={(replaceId) => {
+        <ReplyUpdate key={item.id} item={item} current={items} onSkip={() => {
+          setUpdates((all) => all.filter(({ id }) => id !== item.id));
+          setMessage("Suggestion skipped. The client’s words are still in the original request.");
+        }} onApply={(replaceId) => {
           onApply(item, replaceId);
           setUpdates((all) => all.filter(({ id }) => id !== item.id));
           setMessage(replaceId ? "Review item replaced. The original wording is still available." : "Update added to the review.");
@@ -214,10 +222,11 @@ function ReplyReview({ original, items, onAppend, onApply }: {
   );
 }
 
-function ReplyUpdate({ item, current, onApply }: {
+function ReplyUpdate({ item, current, onApply, onSkip }: {
   item: ReviewItem;
   current: ReviewItem[];
   onApply: (replaceId: string) => void;
+  onSkip: () => void;
 }) {
   const [replaceId, setReplaceId] = useState("");
   const related = current.filter((entry) => entry.category === item.category);
@@ -240,6 +249,7 @@ function ReplyUpdate({ item, current, onApply }: {
           </select>
         </label>
         <button className="quiet" type="button" onClick={() => onApply(replaceId)}>{replaceId ? "Replace item" : "Add to review"}</button>
+        <button className="quiet" type="button" aria-label={`Skip suggestion: ${item.summary}`} onClick={onSkip}>Skip</button>
       </div>
     </article>
   );
@@ -254,11 +264,14 @@ function ApprovalEditor({ review, sources, previous, onSave }: {
   const [project, setProject] = useState("");
   const [by, setBy] = useState("");
   const [message, setMessage] = useState("");
-  const [checked, setChecked] = useState(false);
+  const [confirmedSnapshot, setConfirmedSnapshot] = useState<string | null>(null);
   const [revision, setRevision] = useState(false);
   const [error, setError] = useState("");
   const approved = collectApprovedItems(review.items, sources);
   const openCount = review.items.filter((item) => item.status !== "confirmed").length;
+  const scopeSignature = JSON.stringify(approved);
+  const checked = confirmedSnapshot === scopeSignature;
+  const canSave = approved.some((item) => item.kind === "deliverable");
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -283,8 +296,11 @@ function ApprovalEditor({ review, sources, previous, onSave }: {
       <p className="field-help">Save the confirmed review items after the client approves them in writing. Open decisions stay visible as unresolved.</p>
       <details className="open-decisions">
         <summary>Preview the scope ({approved.length} confirmed, {openCount} open)</summary>
-        <ul>{approved.map((item, index) => <li key={index}>{item.summary}{item.kind === "exclusion" ? " (excluded)" : ""}</li>)}</ul>
+        {approved.length > 0
+          ? <ul>{approved.map((item, index) => <li key={index}>{item.summary}{item.kind === "exclusion" ? " (excluded)" : ""}</li>)}</ul>
+          : <p>No confirmed items yet.</p>}
       </details>
+      {!canSave && <p className="field-help">Confirm at least one deliverable with a client excerpt to save a scope.</p>}
       <form className="approval-form" onSubmit={save}>
         {previous && (
           <label className="opt-in"><input type="checkbox" checked={revision} onChange={(event) => setRevision(event.target.checked)} />
@@ -294,11 +310,15 @@ function ApprovalEditor({ review, sources, previous, onSave }: {
         {!revision && <label className="field-label">Project name<input value={project} maxLength={120} required onChange={(event) => setProject(event.target.value)} /></label>}
         <label className="field-label">Approved by<input value={by} maxLength={120} required onChange={(event) => setBy(event.target.value)} /></label>
         <label className="field-label">Client’s written approval<textarea value={message} maxLength={2000} rows={3} required onChange={(event) => setMessage(event.target.value)} /></label>
-        <label className="opt-in"><input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />
+        <label className="opt-in"><input type="checkbox" checked={checked} onChange={(event) => {
+          setConfirmedSnapshot(event.target.checked ? scopeSignature : null);
+          setError("");
+        }} />
           <span>The client approved the scope shown above.</span>
         </label>
+        {confirmedSnapshot !== null && !checked && <p className="field-help" role="status">The confirmed scope changed. Review it before confirming approval again.</p>}
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="actions"><button type="submit" className="primary">Save approved scope</button></div>
+        <div className="actions"><button type="submit" className="primary" disabled={!canSave}>Save approved scope</button></div>
       </form>
     </section>
   );
@@ -308,6 +328,7 @@ function ScopeComparison({ scope }: { scope: ApprovedScope }) {
   const [message, setMessage] = useState("");
   const [findings, setFindings] = useState<Finding[]>([]);
   const [error, setError] = useState("");
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
 
   function change(value: string) {
     setMessage(value);
@@ -324,6 +345,7 @@ function ScopeComparison({ scope }: { scope: ApprovedScope }) {
     }
     setError("");
     setFindings(compareScope(scope, message));
+    requestAnimationFrame(() => resultsHeading.current?.focus());
   }
 
   return (
@@ -341,6 +363,7 @@ function ScopeComparison({ scope }: { scope: ApprovedScope }) {
       </form>
       {findings.length > 0 && (
         <div className="findings">
+          <h3 id="comparison-results" ref={resultsHeading} tabIndex={-1}>Comparison results</h3>
           <p className="field-help" role="status">{findings.length} {findings.length === 1 ? "item" : "items"} to check against the saved scope.</p>
           {findings.map((finding, index) => (
             <article className="finding" key={index}>

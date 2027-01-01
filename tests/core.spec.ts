@@ -61,6 +61,37 @@ test("manual confirmation requires an exact source excerpt", async ({ page }) =>
   await expect(page.getByRole("textbox", { name: "Draft brief", exact: true })).toHaveValue(/\[ \] Build a resources page/);
 });
 
+test("phone navigation filters reviews, returns from evidence, and preserves request edits", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Review request", exact: true }).click();
+  const workflow = page.getByRole("navigation", { name: "Project workflow" });
+  await expect(page.getByRole("button", { name: "Show original text" })).toHaveAttribute("aria-expanded", "false");
+  await workflow.getByRole("link", { name: "Brief & questions" }).click();
+  await expect(page.getByRole("heading", { name: "Draft brief", exact: true })).toBeInViewport();
+  await workflow.getByRole("link", { name: "Review", exact: true }).click();
+
+  const unclear = page.getByRole("group", { name: "Filter review by status" }).getByRole("button", { name: /^Unclear/ });
+  await unclear.click();
+  await expect(unclear).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".item .status.confirmed")).toHaveCount(0);
+  const evidence = page.getByRole("button", { name: /WhatsApp.*Online booking baad mein/ });
+  await evidence.click();
+  await expect(page.locator("mark")).toBeVisible();
+  await page.getByRole("button", { name: "Back to review item" }).click();
+  await expect(evidence).toBeFocused();
+  await expect(page.getByRole("button", { name: "Show original text" })).toHaveAttribute("aria-expanded", "false");
+
+  await page.getByRole("button", { name: "Edit request", exact: true }).click();
+  await page.getByLabel("Paste a client request").fill("Working edit with an updated project description.");
+  await evidence.click();
+  await page.getByRole("button", { name: "Continue editing request" }).click();
+  await expect(page.getByLabel("Paste a client request")).toHaveValue("Working edit with an updated project description.");
+  await page.getByRole("button", { name: "Cancel edit" }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test("the review endpoint keeps working when AI is unavailable and rejects invalid input", async ({ request }) => {
   const fallback = await request.post("/api/review", {
     data: { text: "I need a website with a contact form.", useAI: true },

@@ -9,7 +9,7 @@ test("review the request and reply, approve, reopen the download, compare twice,
   await page.getByRole("button", { name: "Copy questions" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Before I put together a quote");
 
-  await page.getByRole("link", { name: "Add a client reply or save scope" }).click();
+  await page.getByRole("navigation", { name: "Project workflow" }).getByRole("link", { name: "Reply & scope" }).click();
   const reply = page.getByRole("region", { name: "Review a client reply" });
   await reply.getByRole("button", { name: "Review reply" }).click();
   await expect(reply.getByRole("alert")).toContainText("Paste the client’s reply");
@@ -40,7 +40,15 @@ test("review the request and reply, approve, reopen the download, compare twice,
   await approval.getByLabel("Client’s written approval").fill("I approve the one-page scope and the WhatsApp trial enquiry button.");
   await approval.getByRole("button", { name: "Save approved scope" }).click();
   await expect(approval.getByRole("alert")).toContainText("Confirm that the client approved");
-  await approval.getByLabel("The client approved the scope shown above.").check();
+  const confirmation = approval.getByLabel("The client approved the scope shown above.");
+  await confirmation.check();
+  const launchItem = page.getByRole("region", { name: "Request review" }).getByRole("article").filter({ hasText: "Launch by 20 February." });
+  await launchItem.getByRole("button", { name: /^Edit:/ }).click();
+  await launchItem.getByLabel("Requirement or open decision").fill("Target launch date: 20 February.");
+  await launchItem.getByRole("button", { name: "Save item" }).click();
+  await expect(confirmation).not.toBeChecked();
+  await expect(approval.getByText("The confirmed scope changed. Review it before confirming approval again.")).toBeVisible();
+  await confirmation.check();
   await approval.getByRole("button", { name: "Save approved scope" }).click();
   const saved = page.getByRole("region", { name: "Approved scope" });
   await expect(saved.getByText("Version 1", { exact: true })).toBeVisible();
