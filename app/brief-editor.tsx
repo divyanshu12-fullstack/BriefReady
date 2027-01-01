@@ -290,7 +290,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                   {inputError && <p className="error" id="request-error" role="alert">{inputError}</p>}
                   {aiAvailable && (
                     <label className="opt-in"><input type="checkbox" checked={useAI} disabled={pending} onChange={(event) => setUseAI(event.target.checked)} />
-                      <span><strong>Use AI review</strong><small>Sends this request to OpenAI. Remove contact details and credentials before sending.</small></span>
+                      <span><strong>Use AI review</strong><small>Sends this request through OpenRouter. Remove contact details and credentials before sending.</small></span>
                     </label>
                   )}
                   <div className="actions">

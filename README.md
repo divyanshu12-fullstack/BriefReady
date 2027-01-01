@@ -13,7 +13,11 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). Local review and the manual editor work without an API key.
 
-For the optional AI-assisted review, copy `.env.example` to `.env.local` and set `OPENAI_API_KEY`. The default model is `gpt-4.1-mini`, configurable through `OPENAI_MODEL`. Restart the app after changing the environment variables. When **Use AI review** is selected, the app sends the pasted text to OpenAI after you click **Review request**. Use fictional or redacted examples with a public demo.
+### OpenRouter review
+
+Copy `.env.example` to `.env.local`, then fill in `OPENROUTER_API_KEY` with a key from your OpenRouter account. The app defaults to [GPT-4.1 Mini on OpenRouter](https://openrouter.ai/openai/gpt-4.1-mini). Set `OPENROUTER_MODEL` to a different OpenRouter model ID if that model supports [JSON Schema structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs). Restart the app after editing `.env.local`. For a hosted deployment, set these same variables in your host's server environment and redeploy.
+
+Select **Use AI review** before clicking **Review request** to send the pasted text through OpenRouter. Use fictional or redacted examples in a public demo. If OpenRouter is unavailable or returns an unusable result, the app runs the local review.
 
 ## The core workflow
 
@@ -28,11 +32,11 @@ For the optional AI-assisted review, copy `.env.example` to `.env.local` and set
 
 ## How it works
 
-The Next.js interface and the server-side OpenAI endpoint share the same source parser, evidence checks, and review types. Local review recognises a limited set of common website requests directly in the browser. For other requests the manual editor starts with open fields. The optional endpoint uses the OpenAI Responses API with JSON Schema, validates the result with Zod, and checks that each excerpt appears verbatim in the claimed source. The brief builder uses supported confirmed items for the deliverables checklist. The model can still misunderstand valid excerpts, so each item stays editable.
+The Next.js interface and the server-side review endpoint share the same source parser, evidence checks, and review types. Local review recognises a limited set of common website requests directly in the browser. For other requests the manual editor starts with open fields. The optional endpoint calls [OpenRouter Chat Completions](https://openrouter.ai/docs/api/api-reference/chat/create-a-chat-completion) with JSON Schema, validates the result with Zod, and checks that each excerpt appears verbatim in the claimed source. The brief builder uses supported confirmed items for the deliverables checklist. The model can still misunderstand valid excerpts, so each item stays editable.
 
 Review text and edits live in the tab. Reply suggestions use the local reviewer and preserve the existing review until you apply a change. The saved scope is a versioned, size-limited JSON file containing confirmed excerpts, open decisions, and the approval record. Import validation runs in the browser. Comparison uses conservative local matching, keeps the saved scope intact, and flags uncertain wording for human review.
 
-The application uses no database and does not log pasted requests. AI requests opt out of Responses API storage with `store: false`. The endpoint limits input size and caps model calls per server instance. Configure provider spending limits before enabling AI on a public deployment.
+The application uses no database and does not log pasted requests. AI requests use OpenRouter's `require_parameters: true` and `data_collection: "deny"` routing settings. [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection) describes the provider filters. The endpoint limits input size and caps model calls per server instance. Configure provider spending limits before enabling AI on a public deployment.
 
 The freelancer manages downloaded project files. Reopening a saved scope restores the approval record and comparison workspace. Draft messages and unapplied reply suggestions stay in their original tab.
 

@@ -6,8 +6,8 @@ import {
   MAX_REQUEST_LENGTH,
   requestError,
   verifySuggestions,
-} from "../../../lib/review";
-import { modelReview } from "../../../lib/openai";
+} from "../../../lib/review.ts";
+import { modelReview } from "../../../lib/openrouter.ts";
 
 const requestSchema = z.object({
   text: z.string().max(MAX_REQUEST_LENGTH),
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
   const error = requestError(text);
   if (error) return Response.json({ error }, { status: 400 });
   const sources = getSources(text);
-  const key = process.env.OPENAI_API_KEY?.trim();
+  const key = process.env.OPENROUTER_API_KEY?.trim();
   if (!useAI) return Response.json(localReview(sources));
   if (!key) return Response.json(localReview(sources, "AI review is unavailable. Continue with the local review."));
 

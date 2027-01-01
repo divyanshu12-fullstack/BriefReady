@@ -15,6 +15,6 @@ export default defineConfig({
   webServer: {
     command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,
     url: baseURL,
-    env: { OPENAI_API_KEY: "" },
+    env: { OPENROUTER_API_KEY: "" },
   },
 });
