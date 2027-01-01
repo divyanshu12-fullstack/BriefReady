@@ -60,6 +60,7 @@ const gaps: Partial<Record<Category, string>> = {
   pages: "Which pages or deliverables should I include in the first release?",
   date: "What calendar date should I plan to deliver or launch?",
   content: "Who will provide the copy and photos, and when?",
+  budget: "What budget range or spending limit should I work within?",
   approval: "Who will approve the finished work, and what will they check?",
 };
 
@@ -68,6 +69,7 @@ const gapSummaries: Partial<Record<Category, string>> = {
   pages: "Which pages or deliverables are in the first release",
   date: "Target launch or delivery date",
   content: "Who supplies the content and when it will be ready",
+  budget: "Budget range or spending limit",
   approval: "Who signs off and what they’ll check",
 };
 
@@ -371,7 +373,8 @@ export function createBrief(items: ReviewItem[]) {
     const entries = confirmed.filter((item) => item.kind === "detail" && group.includes(item.category));
     return entries.length ? [`${label}\n${bullets(entries.map((item) => item.summary), "")}`] : [];
   });
-  const open = items.filter((item) => item.status !== "confirmed");
+  const listOpenItems = (status: "unclear" | "missing", fallback: string) =>
+    bullets(items.filter((item) => item.status === status).map((item) => `${categories[item.category]} — ${item.summary}`), fallback);
   return [
     "PROJECT BRIEF · DRAFT FOR CLIENT REVIEW",
     "",
@@ -384,8 +387,11 @@ export function createBrief(items: ReviewItem[]) {
     "Explicit exclusions",
     bullets(confirmed.filter((item) => item.kind === "exclusion").map((item) => item.summary), "None confirmed"),
     "",
-    "Decisions before quoting",
-    bullets(open.map((item) => `${categories[item.category]} — ${item.summary}`), "No open decisions identified in this review."),
+    "Needs clarification",
+    listOpenItems("unclear", "No tentative or conflicting details flagged."),
+    "",
+    "Missing from the request",
+    listOpenItems("missing", "No missing details flagged."),
   ].join("\n");
 }
 
@@ -396,6 +402,7 @@ export function quoteQuestions(items: ReviewItem[]): QuoteQuestion[] {
   const first = (...group: Category[]) =>
     open.find((item) => group.includes(item.category) && item.evidence) ?? open.find((item) => group.includes(item.category));
   const conflictingDate = open.find((item) => item.category === "date" && item.summary.startsWith("Check this against the other "));
+  const conflictingBudget = open.find((item) => item.category === "budget" && item.summary.startsWith("Check this against the other "));
   const launch = conflictingDate ?? first("date");
   const content = first("content");
   const feature = first("feature") ?? first("constraint");
@@ -409,6 +416,7 @@ export function quoteQuestions(items: ReviewItem[]): QuoteQuestion[] {
     if (question && !selected.some((item) => item.text === question)) selected.push({ topic, text: question });
   };
   if (conflictingDate) add("Launch date", conflictingDate.question);
+  if (conflictingBudget) add("Budget", conflictingBudget.question);
   add("Deliverables", first("scope", "pages")?.question);
   add("How it should work", trialMethod && booking
     ? "Should trial enquiries go to WhatsApp or a form, and is online booking included at launch?"

@@ -34,9 +34,18 @@ test("the studio outputs a task checklist and specific decisions before quoting"
   assert.match(brief, /\[ \] Provide a way to enquire about a trial\./);
   assert.match(brief, /Client responsibilities\n- Client will send the logo\./);
   assert.match(brief, /Budget and timing\n- Client budget ceiling: ₹18,000\./);
+  assert.match(brief, /Needs clarification\n[\s\S]*Online booking[\s\S]*Missing from the request\n[\s\S]*Who supplies the website copy/);
   const questions = quoteQuestions(items);
   assert.match(questions[1].text, /WhatsApp or a form.*online booking/);
   assert.match(questions[2].text, /launch date.*copy and photos/);
+});
+
+test("a missing budget is flagged and conflicting amounts are raised before quoting", () => {
+  const noBudget = localReview(getSources("Email: I need a landing page with a contact form."));
+  assert.ok(noBudget.items.some((item) => item.category === "budget" && item.status === "missing" && !item.evidence));
+  const withConflict = localReview(getSources("WhatsApp: We need a website with a contact form. The budget is ₹18,000.\nEmail: The budget is ₹24,000."));
+  assert.ok(withConflict.items.filter((item) => item.category === "budget").every((item) => item.status === "unclear"));
+  assert.match(quoteQuestions(withConflict.items)[0].text, /budget.*₹18,000.*₹24,000/);
 });
 
 test("local review keeps explicit page names and separates work from a same-sentence exclusion", () => {
