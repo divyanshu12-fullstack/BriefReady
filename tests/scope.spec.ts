@@ -15,7 +15,7 @@ test("review the request and reply, approve, reopen the download, compare twice,
   await expect(reply.getByRole("alert")).toContainText("Paste the client’s reply");
   await reply.getByRole("button", { name: "Load studio reply" }).click();
   await reply.getByRole("button", { name: "Review reply" }).click();
-  await expect(page.locator(".original")).toContainText("Client reply:");
+  await expect(page.getByRole("region", { name: "Original request" }).locator("pre")).toContainText("Client reply:");
   const brief = page.getByRole("textbox", { name: "Draft brief", exact: true });
   await expect(brief).toHaveValue(/\[ \] Build the website\./);
   await expect(brief).not.toHaveValue(/\[ \] Build the one-page website\./);
@@ -67,8 +67,10 @@ test("review the request and reply, approve, reopen the download, compare twice,
   try {
     const fresh = await freshContext.newPage();
     await fresh.goto("/");
-    await fresh.getByRole("link", { name: "Open a saved scope" }).click();
-    await fresh.getByLabel("Open scope file").setInputFiles(path!);
+    await fresh.getByRole("button", { name: "Menu", exact: true }).click();
+    const chooserEvent = fresh.waitForEvent("filechooser");
+    await fresh.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Open scope file" }).click();
+    await (await chooserEvent).setFiles(path!);
     const reopened = fresh.getByRole("region", { name: "Approved scope" });
     await expect(reopened.getByRole("heading", { name: "Pune Pilates studio" })).toBeVisible();
     await expect(reopened.getByText("Version 1", { exact: true })).toBeVisible();
@@ -82,7 +84,10 @@ test("review the request and reply, approve, reopen the download, compare twice,
       await expect(comparison.getByRole("article").filter({ hasText: "Online booking" })).toContainText("Changes agreed scope");
       await expect(comparison.getByRole("article").filter({ hasText: "Deposit payments" })).toContainText("New request");
     }
-    await fresh.getByLabel("Open scope file").setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from("{ broken") });
+    const scopeSection = fresh.getByRole("region", { name: "Client follow-up and scope" });
+    const invalidChooser = fresh.waitForEvent("filechooser");
+    await scopeSection.getByRole("button", { name: "Open scope file" }).click();
+    await (await invalidChooser).setFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from("{ broken") });
     await expect(fresh.getByRole("region", { name: "Client follow-up and scope" }).getByRole("alert")).toContainText("not readable JSON");
     await expect(reopened.getByText("Version 1", { exact: true })).toBeVisible();
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);

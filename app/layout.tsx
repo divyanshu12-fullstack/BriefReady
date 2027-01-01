@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./styles.css";
 
 export const metadata: Metadata = {
-  title: "BriefReady | Project brief review",
-  description: "Turn a client request into an editable brief and client questions.",
+  title: "BriefReady | From client request to agreed scope",
+  description: "Turn chat, email and call notes into an editable project brief, client questions and a saved scope you can compare against later requests.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

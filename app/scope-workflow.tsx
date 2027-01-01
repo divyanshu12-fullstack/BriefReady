@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from "react";
 import { categories, exampleRequest, requestError, type Review, type ReviewItem, type Source } from "../lib/review";
 import {
   appendReply,
@@ -20,7 +20,8 @@ import {
 
 type ReplyResult = ReturnType<typeof appendReply>;
 
-export function ScopeWorkflow({ original, review, sources, draftSession, onAppend, onApply }: {
+export function ScopeWorkflow({ scopeFile, original, review, sources, draftSession, onAppend, onApply }: {
+  scopeFile: RefObject<HTMLInputElement | null>;
   original: string;
   review: Review | null;
   sources: Source[];
@@ -34,6 +35,7 @@ export function ScopeWorkflow({ original, review, sources, draftSession, onAppen
   const [fileMessage, setFileMessage] = useState("");
   const importSequence = useRef(0);
   const scopeHeading = useRef<HTMLHeadingElement>(null);
+  const fileErrorMessage = useRef<HTMLParagraphElement>(null);
 
   function openScope(nextScope: ApprovedScope, message: string) {
     importSequence.current++;
@@ -42,6 +44,11 @@ export function ScopeWorkflow({ original, review, sources, draftSession, onAppen
     setFileError("");
     setFileMessage(message);
     requestAnimationFrame(() => scopeHeading.current?.focus());
+  }
+
+  function showFileError(message: string) {
+    setFileError(message);
+    requestAnimationFrame(() => fileErrorMessage.current?.focus());
   }
 
   async function importScope(event: ChangeEvent<HTMLInputElement>) {
@@ -53,19 +60,19 @@ export function ScopeWorkflow({ original, review, sources, draftSession, onAppen
     setFileError("");
     setFileMessage("");
     if (file.size > MAX_SCOPE_FILE_BYTES) {
-      setFileError("The project file must be 256 KB or smaller.");
+      showFileError("The project file must be 256 KB or smaller.");
       return;
     }
     try {
       const parsed = parseScope(await file.text());
       if (sequence !== importSequence.current) return;
       if ("error" in parsed) {
-        setFileError(parsed.error);
+        showFileError(parsed.error);
         return;
       }
       openScope(parsed.scope, "Saved scope opened.");
     } catch {
-      if (sequence === importSequence.current) setFileError("The file could not be opened. Try choosing it again.");
+      if (sequence === importSequence.current) showFileError("The file could not be opened. Try choosing it again.");
     }
   }
 
@@ -86,12 +93,10 @@ export function ScopeWorkflow({ original, review, sources, draftSession, onAppen
     <section className="scope-workflow" id="scope-workflow" aria-labelledby="workflow-title">
       <div className="workflow-heading">
         <h2 id="workflow-title">Client follow-up and scope</h2>
-        <label className="quiet file-button">
-          Open scope file
-          <input type="file" accept=".json,application/json" onChange={importScope} />
-        </label>
+        <button type="button" className="quiet" onClick={() => scopeFile.current?.click()}>Open scope file</button>
+        <input ref={scopeFile} type="file" accept=".json,application/json" aria-label="BriefReady scope file" hidden onChange={importScope} />
       </div>
-      {fileError && <p className="error" role="alert">{fileError}</p>}
+      {fileError && <p ref={fileErrorMessage} tabIndex={-1} className="error scope-file-error" role="alert">{fileError}</p>}
 
       {review && (
         <div className="scope-grid">

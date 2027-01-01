@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ScopeWorkflow } from "./scope-workflow";
+import { SiteGuide, SiteOverview, studioExample, type ProjectExample } from "./site-guide";
+import { SiteHeader } from "./site-header";
 import { appendReply } from "../lib/scope";
 import {
   addMissingItems,
   categories,
   createBrief,
   createQuestions,
-  exampleRequest,
   findEvidence,
   getSources,
   localReview,
@@ -44,10 +45,13 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   const [briefOverride, setBriefOverride] = useState<string | null>(null);
   const [questionsOverride, setQuestionsOverride] = useState<string | null>(null);
   const [draftSession, setDraftSession] = useState(0);
+  const [queuedExample, setQueuedExample] = useState<ProjectExample | null>(null);
   const nextId = useRef(0);
   const requestField = useRef<HTMLTextAreaElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const highlightMark = useRef<HTMLElement>(null);
+  const scopeFile = useRef<HTMLInputElement>(null);
+  const replaceExampleButton = useRef<HTMLButtonElement>(null);
   const sources = getSources(original);
   const visibleItems = review?.items.filter((item) => filter === "all" || item.status === filter || item.id === editingItem) ?? [];
   const hasRequestEdits = Boolean(review && input !== original);
@@ -70,6 +74,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
     setFilter("all");
     setBriefOverride(null);
     setQuestionsOverride(null);
+    setQueuedExample(null);
     setDraftSession((session) => session + 1);
     requestAnimationFrame(() => resultHeading.current?.focus());
   }
@@ -83,6 +88,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
       requestField.current?.focus();
       return;
     }
+    setQueuedExample(null);
     if (!useAI) {
       openReview(input, localReview(getSources(input)));
       return;
@@ -126,6 +132,27 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
     setInput(original);
     setInputError("");
     setEditingRequest(false);
+    setQueuedExample(null);
+  }
+
+  function fillExample(example: ProjectExample) {
+    setQueuedExample(null);
+    setEditingRequest(true);
+    setHighlight(null);
+    setInput(example.request);
+    setInputError("");
+    requestAnimationFrame(() => requestField.current?.focus());
+  }
+
+  function loadExample(example: ProjectExample) {
+    if (pending) return;
+    if (input.trim() && input !== original && input !== example.request) {
+      setEditingRequest(true);
+      setQueuedExample(example);
+      requestAnimationFrame(() => replaceExampleButton.current?.focus());
+      return;
+    }
+    fillExample(example);
   }
 
   function saveItem(item: ReviewItem) {
@@ -169,160 +196,169 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
 
   return (
     <>
-      <header className="site-header">
-        <div className="header-content">
-          <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span><span className="brand">BriefReady</span>
-          <a className="quiet header-link" href="#scope-workflow">Open a saved scope</a>
-        </div>
-      </header>
+      <SiteHeader onOpenScope={() => scopeFile.current?.click()} />
       <main className="workspace">
-        <div className="intro">
-          <h1>Turn a client request into a brief.</h1>
-          <p>Paste the messages and notes you have. Check what’s agreed, then ask about the decisions that could change your quote.</p>
-        </div>
-
-        {review && (
-          <nav className="workflow-nav" aria-label="Project workflow">
-            <a href="#review-title">Review</a>
-            <a href="#brief-and-questions">Brief &amp; questions</a>
-            <a href="#scope-workflow">Reply &amp; scope</a>
-          </nav>
-        )}
-
-        <div className="workbench">
-          <section className="panel request-panel" aria-labelledby="request-title">
-            <div className="panel-heading">
-              <h2 id="request-title">{editingRequest ? "Project request" : "Original request"}</h2>
-              {editingRequest
-                ? <button type="button" className="quiet" disabled={pending} onClick={() => { setInput(exampleRequest); setInputError(""); requestField.current?.focus(); }}>Load example</button>
-                : <button type="button" className="quiet" onClick={editRequest}>{hasRequestEdits ? "Continue editing request" : "Edit request"}</button>}
-            </div>
-            {editingRequest ? (
-              <form onSubmit={submitReview}>
-                <label className="field-label" htmlFor="request-input">Paste a client request</label>
-                <p id="request-help" className="field-help">Use one message or add headings like WhatsApp:, Phone notes:, and Email:.</p>
-                <textarea
-                  ref={requestField}
-                  id="request-input"
-                  aria-describedby={inputError ? "request-help request-error" : "request-help"}
-                  aria-invalid={Boolean(inputError)}
-                  value={input}
-                  disabled={pending}
-                  onChange={(event) => { setInput(event.target.value); setInputError(""); }}
-                  placeholder={"WhatsApp:\nWe need a simple website before the opening.\n\nEmail:\nI’ll send the logo and photos."}
-                  spellCheck={false}
-                  rows={9}
-                />
-                <div className="field-count">{input.length.toLocaleString("en-IN")} / {MAX_REQUEST_LENGTH.toLocaleString("en-IN")}</div>
-                {inputError && <p className="error" id="request-error" role="alert">{inputError}</p>}
-                {aiAvailable && (
-                  <label className="opt-in"><input type="checkbox" checked={useAI} disabled={pending} onChange={(event) => setUseAI(event.target.checked)} />
-                    <span><strong>Use AI review</strong><small>Sends this request to OpenAI. Remove contact details and credentials before sending.</small></span>
-                  </label>
-                )}
-                <div className="actions">
-                  <button type="submit" className="primary" disabled={pending}>{pending ? "Reviewing…" : review ? "Review updated request" : "Review request"}</button>
-                  <button type="button" className="quiet" disabled={pending} onClick={startManualReview}>Review manually</button>
-                  {review && <button type="button" className="quiet" disabled={pending} onClick={cancelRequestEdit}>Cancel edit</button>}
-                </div>
-                {review && <p className="field-help">Reviewing the updated request replaces the current review and draft.</p>}
-              </form>
-            ) : (
-              <>
-                <div className="source-actions">
-                  <button
-                    type="button"
-                    className="quiet source-toggle"
-                    aria-controls="original-content"
-                    aria-expanded={showOriginal || Boolean(highlight)}
-                    onClick={() => { setShowOriginal(!showOriginal && !highlight); setHighlight(null); }}
-                  >{showOriginal || highlight ? "Hide original text" : "Show original text"}</button>
-                  {highlight && <button type="button" className="quiet source-return" onClick={returnToReviewItem}>Back to review item</button>}
-                </div>
-                <div id="original-content" className="original-content" data-expanded={showOriginal || Boolean(highlight)}>
-                  <p className="field-help">Select a quoted excerpt in the review to find it here.</p>
-                  <pre className="original">{highlight
-                    ? <>{original.slice(0, highlight.start)}<mark ref={highlightMark} tabIndex={-1}>{original.slice(highlight.start, highlight.end)}</mark>{original.slice(highlight.end)}</>
-                    : original}</pre>
-                </div>
-              </>
-            )}
-          </section>
-
-          <section className="panel review-panel" aria-labelledby="review-title" aria-busy={pending}>
-            <div className="panel-heading">
-              <h2 id="review-title" ref={resultHeading} tabIndex={-1}>Request review</h2>
-              {review && <span className="method">{methods[review.method]}</span>}
-            </div>
-            {!review ? (
-              <div className="empty">
-                <div className="status-key"><span className="status confirmed">Confirmed</span><span className="status unclear">Unclear</span><span className="status missing">Missing</span></div>
-                <h3>{pending ? "Reviewing your request" : "Your review will appear here"}</h3>
-                <p>{pending ? "You can edit the results when the review is ready." : "Check the evidence, fill the gaps, and copy a draft to use in your next client conversation."}</p>
-              </div>
-            ) : (
-              <>
-                <p className="field-help">{review.notice ?? "Check the wording against the original before sharing your brief."}</p>
-                <div className="review-filters" role="group" aria-label="Filter review by status">
-                  {(Object.entries(filters) as [ReviewFilter, string][]).map(([value, label]) => (
-                    <button key={value} type="button" className="filter-button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
-                      {label} <span>{value === "all" ? review.items.length : review.items.filter((item) => item.status === value).length}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="items">
-                  {visibleItems.length === 0 && <p className="filter-empty">No {filters[filter].toLowerCase()} items in this review.</p>}
-                  {visibleItems.map((item) => (
-                    <article className="item" key={item.id}>
-                      <div className="item-heading">
-                        <span className={`status ${item.status}`}>{statuses[item.status]}</span>
-                        <span className="category">{categories[item.category]}</span>
-                        <button type="button" className="quiet edit-item" aria-label={`Edit: ${item.summary}`} onClick={() => setEditingItem(editingItem === item.id ? null : item.id)}>Edit</button>
-                      </div>
-                      <p className="item-summary">{item.summary}</p>
-                      {item.evidence && (
-                        <button
-                          type="button"
-                          className="evidence"
-                          id={`evidence-${item.id}`}
-                          aria-controls="original-content"
-                          aria-pressed={highlight?.itemId === item.id}
-                          disabled={pending}
-                          onClick={() => showEvidence(item.id, item.evidence!)}
-                        >
-                          <span>{sources.find((source) => source.id === item.evidence?.sourceId)?.label}</span>
-                          <q>{item.evidence.quote}</q>
-                        </button>
-                      )}
-                      {editingItem === item.id && <ItemEditor item={item} sources={sources} onSave={(updated) => {
-                        saveItem(updated);
-                        if (filter !== "all" && filter !== updated.status) setFilter(updated.status);
-                      }} onCancel={() => setEditingItem(null)} />}
-                    </article>
-                  ))}
-                </div>
-                {editingItem === "new"
-                  ? <ItemEditor sources={sources} onSave={(item) => saveItem({ ...item, id: `manual-${++nextId.current}` })} onCancel={() => setEditingItem(null)} />
-                  : <button type="button" className="quiet add-item" onClick={() => setEditingItem("new")}>+ Add a review item</button>}
-              </>
-            )}
-          </section>
-        </div>
-
-        {review && (
-          <div className="outputs" id="brief-and-questions" tabIndex={-1}>
-            <CopyEditor id="draft-brief" title="Draft brief" help="Edit the brief and checklist before copying." label="Copy brief" value={briefOverride ?? createBrief(review.items)} onChange={setBriefOverride} reset={briefOverride === null ? undefined : () => setBriefOverride(null)} />
-            <CopyEditor id="client-questions" title="Questions for the client" help="Up to three open decisions to confirm before quoting." label="Copy questions" value={questionsOverride ?? createQuestions(review.items)} onChange={setQuestionsOverride} reset={questionsOverride === null ? undefined : () => setQuestionsOverride(null)} />
+        <SiteOverview onLoad={loadExample} busy={pending} />
+        <section id="workspace" className="project-workspace" aria-labelledby="workspace-title" tabIndex={-1}>
+          <div className="workspace-heading">
+            <h2 id="workspace-title">Project workspace</h2>
+            <a className="quiet workflow-link" href="#examples">See all examples</a>
           </div>
-        )}
-        <ScopeWorkflow
-          original={original}
-          review={review}
-          sources={sources}
-          draftSession={draftSession}
-          onAppend={addClientReply}
-          onApply={(item, replaceId) => saveItem({ ...item, id: replaceId || item.id })}
-        />
+
+          {review && (
+            <nav className="workflow-nav" aria-label="Project workflow">
+              <a href="#review-title">Review</a>
+              <a href="#brief-and-questions">Brief &amp; questions</a>
+              <a href="#scope-workflow">Reply &amp; scope</a>
+            </nav>
+          )}
+
+          <div className="workbench">
+            <section className="panel request-panel" aria-labelledby="request-title">
+              <div className="panel-heading">
+                <h2 id="request-title">{editingRequest ? "Project request" : "Original request"}</h2>
+                {editingRequest
+                  ? <button type="button" className="quiet" disabled={pending} onClick={() => loadExample(studioExample)}>Load example</button>
+                  : <button type="button" className="quiet" onClick={editRequest}>{hasRequestEdits ? "Continue editing request" : "Edit request"}</button>}
+              </div>
+              {editingRequest ? (
+                <form onSubmit={submitReview}>
+                  {queuedExample && (
+                    <div className="example-confirmation">
+                      <p>Load the {queuedExample.name} example in place of the text you’ve pasted?</p>
+                      <div className="actions">
+                        <button ref={replaceExampleButton} type="button" className="primary" onClick={() => fillExample(queuedExample)}>Replace pasted text</button>
+                        <button type="button" className="quiet" onClick={() => { setQueuedExample(null); requestField.current?.focus(); }}>Keep my text</button>
+                      </div>
+                    </div>
+                  )}
+                  <label className="field-label" htmlFor="request-input">Paste a client request</label>
+                  <p id="request-help" className="field-help">Paste one message, or label excerpts WhatsApp, Phone notes, or Email. Put a colon after each label.</p>
+                  <textarea
+                    ref={requestField}
+                    id="request-input"
+                    aria-describedby={inputError ? "request-help request-error" : "request-help"}
+                    aria-invalid={Boolean(inputError)}
+                    value={input}
+                    disabled={pending}
+                    onChange={(event) => { setInput(event.target.value); setInputError(""); setQueuedExample(null); }}
+                    placeholder={"WhatsApp:\nWe need a simple website before the opening.\n\nEmail:\nI’ll send the logo and photos."}
+                    spellCheck={false}
+                    rows={9}
+                  />
+                  <div className="field-count">{input.length.toLocaleString("en-IN")} / {MAX_REQUEST_LENGTH.toLocaleString("en-IN")}</div>
+                  {inputError && <p className="error" id="request-error" role="alert">{inputError}</p>}
+                  {aiAvailable && (
+                    <label className="opt-in"><input type="checkbox" checked={useAI} disabled={pending} onChange={(event) => setUseAI(event.target.checked)} />
+                      <span><strong>Use AI review</strong><small>Sends this request to OpenAI. Remove contact details and credentials before sending.</small></span>
+                    </label>
+                  )}
+                  <div className="actions">
+                    <button type="submit" className="primary" disabled={pending}>{pending ? "Reviewing…" : review ? "Review updated request" : "Review request"}</button>
+                    <button type="button" className="quiet" disabled={pending} onClick={startManualReview}>Review manually</button>
+                    {review && <button type="button" className="quiet" disabled={pending} onClick={cancelRequestEdit}>Cancel edit</button>}
+                  </div>
+                  {review && <p className="field-help">Reviewing the updated request replaces the current review and draft.</p>}
+                </form>
+              ) : (
+                <>
+                  <div className="source-actions">
+                    <button
+                      type="button"
+                      className="quiet source-toggle"
+                      aria-controls="original-content"
+                      aria-expanded={showOriginal || Boolean(highlight)}
+                      onClick={() => { setShowOriginal(!showOriginal && !highlight); setHighlight(null); }}
+                    >{showOriginal || highlight ? "Hide original text" : "Show original text"}</button>
+                    {highlight && <button type="button" className="quiet source-return" onClick={returnToReviewItem}>Back to review item</button>}
+                  </div>
+                  <div id="original-content" className="original-content" data-expanded={showOriginal || Boolean(highlight)}>
+                    <p className="field-help">Select a quoted excerpt in the review to find it here.</p>
+                    <pre className="original">{highlight
+                      ? <>{original.slice(0, highlight.start)}<mark ref={highlightMark} tabIndex={-1}>{original.slice(highlight.start, highlight.end)}</mark>{original.slice(highlight.end)}</>
+                      : original}</pre>
+                  </div>
+                </>
+              )}
+            </section>
+
+            <section className="panel review-panel" aria-labelledby="review-title" aria-busy={pending}>
+              <div className="panel-heading">
+                <h2 id="review-title" ref={resultHeading} tabIndex={-1}>Request review</h2>
+                {review && <span className="method">{methods[review.method]}</span>}
+              </div>
+              {!review ? (
+                <div className="empty">
+                  <div className="status-key"><span className="status confirmed">Confirmed</span><span className="status unclear">Unclear</span><span className="status missing">Missing</span></div>
+                  <h3>{pending ? "Reviewing your request" : "Your review will appear here"}</h3>
+                  <p>{pending ? "You can edit the results when the review is ready." : "Check the evidence, fill the gaps, and copy a draft to use in your next client conversation."}</p>
+                </div>
+              ) : (
+                <>
+                  <p className="field-help">{review.notice ?? "Check the wording against the original before sharing your brief."}</p>
+                  <div className="review-filters" role="group" aria-label="Filter review by status">
+                    {(Object.entries(filters) as [ReviewFilter, string][]).map(([value, label]) => (
+                      <button key={value} type="button" className="filter-button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
+                        {label} <span>{value === "all" ? review.items.length : review.items.filter((item) => item.status === value).length}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="items">
+                    {visibleItems.length === 0 && <p className="filter-empty">No {filters[filter].toLowerCase()} items in this review.</p>}
+                    {visibleItems.map((item) => (
+                      <article className="item" key={item.id}>
+                        <div className="item-heading">
+                          <span className={`status ${item.status}`}>{statuses[item.status]}</span>
+                          <span className="category">{categories[item.category]}</span>
+                          <button type="button" className="quiet edit-item" aria-label={`Edit: ${item.summary}`} onClick={() => setEditingItem(editingItem === item.id ? null : item.id)}>Edit</button>
+                        </div>
+                        <p className="item-summary">{item.summary}</p>
+                        {item.evidence && (
+                          <button
+                            type="button"
+                            className="evidence"
+                            id={`evidence-${item.id}`}
+                            aria-controls="original-content"
+                            aria-pressed={highlight?.itemId === item.id}
+                            disabled={pending}
+                            onClick={() => showEvidence(item.id, item.evidence!)}
+                          >
+                            <span>{sources.find((source) => source.id === item.evidence?.sourceId)?.label}</span>
+                            <q>{item.evidence.quote}</q>
+                          </button>
+                        )}
+                        {editingItem === item.id && <ItemEditor item={item} sources={sources} onSave={(updated) => {
+                          saveItem(updated);
+                          if (filter !== "all" && filter !== updated.status) setFilter(updated.status);
+                        }} onCancel={() => setEditingItem(null)} />}
+                      </article>
+                    ))}
+                  </div>
+                  {editingItem === "new"
+                    ? <ItemEditor sources={sources} onSave={(item) => saveItem({ ...item, id: `manual-${++nextId.current}` })} onCancel={() => setEditingItem(null)} />
+                    : <button type="button" className="quiet add-item" onClick={() => setEditingItem("new")}>+ Add a review item</button>}
+                </>
+              )}
+            </section>
+          </div>
+
+          {review && (
+            <div className="outputs" id="brief-and-questions" tabIndex={-1}>
+              <CopyEditor id="draft-brief" title="Draft brief" help="Edit the brief and checklist before copying." label="Copy brief" value={briefOverride ?? createBrief(review.items)} onChange={setBriefOverride} reset={briefOverride === null ? undefined : () => setBriefOverride(null)} />
+              <CopyEditor id="client-questions" title="Questions for the client" help="Up to three open decisions to confirm before quoting." label="Copy questions" value={questionsOverride ?? createQuestions(review.items)} onChange={setQuestionsOverride} reset={questionsOverride === null ? undefined : () => setQuestionsOverride(null)} />
+            </div>
+          )}
+          <ScopeWorkflow
+            scopeFile={scopeFile}
+            original={original}
+            review={review}
+            sources={sources}
+            draftSession={draftSession}
+            onAppend={addClientReply}
+            onApply={(item, replaceId) => saveItem({ ...item, id: replaceId || item.id })}
+          />
+        </section>
+        <SiteGuide onLoad={loadExample} busy={pending} />
       </main>
     </>
   );

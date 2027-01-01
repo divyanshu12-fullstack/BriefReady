@@ -35,12 +35,13 @@ test("validate a bad paste and run a second review in the same session at phone 
   await page.getByRole("button", { name: "Review request", exact: true }).click();
   await expect(requestAlert).toHaveText("Keep the request to 8,000 characters or fewer.");
   await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Replace pasted text" }).click();
   await page.getByRole("button", { name: "Review request", exact: true }).click();
   await page.getByRole("button", { name: "Edit request", exact: true }).click();
   await page.getByLabel("Paste a client request").fill("Email: I need a landing page with a contact form.");
   await page.getByRole("button", { name: "Review updated request" }).click();
   await expect(page.getByRole("textbox", { name: "Draft brief", exact: true })).toHaveValue(/\[ \] Build the landing page/);
-  await expect(page.locator(".original")).not.toContainText("studio");
+  await expect(page.getByRole("region", { name: "Original request" }).locator("pre")).not.toContainText("studio");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
@@ -90,6 +91,37 @@ test("phone navigation filters reviews, returns from evidence, and preserves req
   await expect(page.getByLabel("Paste a client request")).toHaveValue("Working edit with an updated project description.");
   await page.getByRole("button", { name: "Cancel edit" }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test("mobile menu reaches the guide and a case loads without overwriting an existing paste", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/#scope-workflow");
+  const banner = page.getByRole("banner");
+  const menu = banner.getByRole("button", { name: "Menu", exact: true });
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  const navigation = banner.getByRole("navigation", { name: "Main navigation" });
+  await navigation.getByRole("link", { name: "Examples", exact: true }).click();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("heading", { name: "Examples you can try" })).toBeInViewport();
+  const picker = page.getByRole("group", { name: "Choose an example" });
+  await picker.getByRole("button", { name: "Tuition centre" }).click();
+  await expect(page.getByRole("heading", { name: "An admissions page with two launch dates" })).toBeVisible();
+  await page.getByRole("button", { name: "Use this example" }).click();
+  const input = page.getByLabel("Paste a client request");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue(/Launch by 15 March[\s\S]+Launch by 18 March/);
+  await page.getByRole("button", { name: "Load example", exact: true }).click();
+  await page.getByRole("button", { name: "Keep my text" }).click();
+  await expect(input).toHaveValue(/Launch by 15 March/);
+  await page.getByRole("button", { name: "Review request", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Request review" })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Request review" }).getByText(/Check this against the other timing details/)).toHaveCount(2);
+  await menu.click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(menu).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
 test("the review endpoint keeps working when AI is unavailable and rejects invalid input", async ({ request }) => {

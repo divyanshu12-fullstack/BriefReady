@@ -1,6 +1,6 @@
 # BriefReady
 
-BriefReady turns a pasted freelance project request into an evidence-linked brief and client questions. It lets a freelancer save an agreed scope and check later requests against it. Start with **Load example** to try the fictional Pune Pilates studio enquiry from Round 1.
+BriefReady turns a pasted freelance project request into an evidence-linked brief and client questions. It lets a freelancer save an agreed scope and check later requests against it. Use **Try the studio example** to start with the fictional Pune enquiry from Round 1, or choose a photography or tuition centre request under **Examples**.
 
 ## Run locally
 
@@ -23,7 +23,7 @@ For the optional AI-assisted review, copy `.env.example` to `.env.local` and set
 4. Use the workflow navigation to jump to the brief, questions, or client follow-up. A manually edited output stays as written until you regenerate it from the current review.
 5. Under **Client follow-up and scope**, paste a reply and select **Review reply**. Try **Load studio reply** for the example. Add a suggestion or choose which review item it should replace. You can also edit the review directly using an exact excerpt from the appended reply.
 6. Review the proposed scope, record who approved it, and paste the client’s written approval. **Save approved scope** uses the confirmed review items and lists open decisions separately. If those confirmed items change while you are recording approval, check the updated scope before confirming again. Download the JSON file to keep the record.
-7. Open the file from a fresh tab using **Open scope file**. Paste a later request and compare it with the saved scope. For the studio demo, first apply the reply’s booking exclusion, then try **Load sample follow-up**. Booking reverses that boundary and deposits are a new request.
+7. Open the file from a fresh tab using **Open scope file** in the main navigation or scope section. Paste a later request and compare it with the saved scope. For the studio demo, first apply the reply’s booking exclusion, then try **Load sample follow-up**. Booking reverses that boundary and deposits are a new request.
 8. To issue a revised scope, update the working review, record the client’s approval again, and select the next-version option. Earlier downloads retain their original contents.
 
 ## How it works
