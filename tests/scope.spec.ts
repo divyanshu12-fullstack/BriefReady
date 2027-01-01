@@ -17,13 +17,14 @@ test("review the request and reply, approve, reopen the download, compare twice,
   await reply.getByRole("button", { name: "Review reply" }).click();
   await expect(page.getByRole("region", { name: "Original request" }).locator("pre")).toContainText("Client reply:");
   const brief = page.getByRole("textbox", { name: "Draft brief", exact: true });
-  await expect(brief).toHaveValue(/\[ \] Build the website\./);
+  await expect(brief).toHaveValue(/\[ \] Build the studio website\./);
   await expect(brief).not.toHaveValue(/\[ \] Build the one-page website\./);
 
   const website = reply.getByRole("article").filter({ hasText: "Build the one-page website." });
-  await website.getByLabel("Apply to").selectOption({ label: "Build the website." });
+  await website.getByLabel("Apply to").selectOption({ label: "Build the studio website." });
   await website.getByRole("button", { name: "Replace item" }).click();
   const exclusion = reply.getByRole("article").filter({ hasText: "No online booking for launch." });
+  await expect(exclusion.getByText("Explicit exclusion", { exact: true })).toBeVisible();
   await exclusion.getByLabel("Apply to").selectOption({ label: "Online booking needs confirmation." });
   await exclusion.getByRole("button", { name: "Replace item" }).click();
   await reply.getByRole("article").filter({ hasText: "WhatsApp enquiry link" }).getByRole("button", { name: "Add to review" }).click();

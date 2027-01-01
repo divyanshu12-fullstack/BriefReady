@@ -14,6 +14,7 @@ import {
   getSources,
   localReview,
   MAX_REQUEST_LENGTH,
+  quoteQuestions,
   requestError,
   type Category,
   type Evidence,
@@ -54,6 +55,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   const replaceExampleButton = useRef<HTMLButtonElement>(null);
   const sources = getSources(original);
   const visibleItems = review?.items.filter((item) => filter === "all" || item.status === filter || item.id === editingItem) ?? [];
+  const priorities = review ? quoteQuestions(review.items) : [];
   const hasRequestEdits = Boolean(review && input !== original);
 
   useEffect(() => {
@@ -295,7 +297,16 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                 </div>
               ) : (
                 <>
-                  <p className="field-help">{review.notice ?? "Check the wording against the original before sharing your brief."}</p>
+                    {review.notice && <p className="field-help">{review.notice}</p>}
+                    {priorities.length > 0 && (
+                      <aside className="quote-decisions" aria-labelledby="quote-decisions-title">
+                        <h3 id="quote-decisions-title">Ask before you quote</h3>
+                        <ul>
+                          {priorities.map(({ topic, text }) => <li key={text}><strong>{topic}</strong><span>{text}</span></li>)}
+                        </ul>
+                        <a href="#brief-and-questions">See the brief and copy these questions</a>
+                      </aside>
+                    )}
                   <div className="review-filters" role="group" aria-label="Filter review by status">
                     {(Object.entries(filters) as [ReviewFilter, string][]).map(([value, label]) => (
                       <button key={value} type="button" className="filter-button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
@@ -309,7 +320,9 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                       <article className="item" key={item.id}>
                         <div className="item-heading">
                           <span className={`status ${item.status}`}>{statuses[item.status]}</span>
-                          <span className="category">{categories[item.category]}</span>
+                          <span className="category">
+                            {categories[item.category]}{item.kind === "exclusion" && (item.status === "confirmed" ? " · Explicit exclusion" : " · Proposed exclusion")}
+                          </span>
                           <button type="button" className="quiet edit-item" aria-label={`Edit: ${item.summary}`} onClick={() => setEditingItem(editingItem === item.id ? null : item.id)}>Edit</button>
                         </div>
                         <p className="item-summary">{item.summary}</p>
@@ -344,8 +357,8 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
 
           {review && (
             <div className="outputs" id="brief-and-questions" tabIndex={-1}>
-              <CopyEditor id="draft-brief" title="Draft brief" help="Edit the brief and checklist before copying." label="Copy brief" value={briefOverride ?? createBrief(review.items)} onChange={setBriefOverride} reset={briefOverride === null ? undefined : () => setBriefOverride(null)} />
-              <CopyEditor id="client-questions" title="Questions for the client" help="Up to three open decisions to confirm before quoting." label="Copy questions" value={questionsOverride ?? createQuestions(review.items)} onChange={setQuestionsOverride} reset={questionsOverride === null ? undefined : () => setQuestionsOverride(null)} />
+              <CopyEditor id="draft-brief" title="Draft brief" help="Confirmed work, client responsibilities, budget, timing, exclusions, and open decisions." label="Copy brief" value={briefOverride ?? createBrief(review.items)} onChange={setBriefOverride} reset={briefOverride === null ? undefined : () => setBriefOverride(null)} />
+              <CopyEditor id="client-questions" title="Questions for the client" help="A short reply you can edit and send before pricing the work." label="Copy questions" value={questionsOverride ?? createQuestions(review.items)} onChange={setQuestionsOverride} reset={questionsOverride === null ? undefined : () => setQuestionsOverride(null)} />
             </div>
           )}
           <ScopeWorkflow

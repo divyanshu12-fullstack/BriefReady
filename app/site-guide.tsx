@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { exampleRequest, MAX_REQUEST_LENGTH } from "../lib/review";
+import { createBrief, createQuestions, deliverableChecklist, exampleRequest, getSources, localReview, MAX_REQUEST_LENGTH, quoteQuestions } from "../lib/review";
 
 export type ProjectExample = { name: string; request: string };
 
@@ -12,21 +12,13 @@ const examples = [
     title: "A website for a new Pilates studio",
     description: "The owner sends a WhatsApp request, mentions a deadline on a call, and sets a budget by email. The freelancer needs to know whether the quote covers trial enquiries or a booking system.",
     request: exampleRequest,
-    confirmed: "A studio site with location and trial enquiry information. The client will send the logo and wants to stay within ₹18,000.",
-    unclear: "Online booking is mentioned as something to discuss later. The call notes tie launch to an opening date that the client hasn’t specified.",
-    missing: "Who will write the website copy, and who will approve it?",
-    question: "Should online booking be included at launch or saved for later?",
   },
   {
     id: "photography",
     name: "Photography gallery",
     title: "A gallery for a wedding photographer",
     description: "The photographer wants to show their work before wedding season. Client logins come up in the same conversation and could change the estimate.",
-    request: "WhatsApp:\nI need a website with a photo gallery. Maybe add login later.\n\nPhone notes:\nThe photographer wants to launch before wedding season.\n\nEmail:\nI’ll send the photos. Please keep it within ₹25,000.",
-    confirmed: "A website with a photo gallery. The photographer will supply the photos and set a ₹25,000 budget ceiling.",
-    unclear: "Login is tentative. The call notes don’t establish a launch date.",
-    missing: "Which pages should go live, and who will write the copy?",
-    question: "At launch, will the gallery be public, or will clients need to sign in?",
+    request: "WhatsApp:\nI need a website with a photo gallery. Pages: Gallery, About and Contact. Maybe add login later.\n\nPhone notes:\nThe photographer wants to launch before wedding season.\n\nEmail:\nI’ll send the photos. Please keep it within ₹25,000.",
   },
   {
     id: "tuition",
@@ -34,49 +26,45 @@ const examples = [
     title: "An admissions page with two launch dates",
     description: "A tuition centre sends a clear feature list in its first email. A later email gives a different launch date. The freelancer needs one date to plan around.",
     request: "Email:\nPlease build a landing page with a contact form. Launch by 15 March.\n\nEmail:\nLaunch by 18 March. I’ll send the course descriptions.",
-    confirmed: "An admissions landing page with a contact form. The client will provide course descriptions.",
-    unclear: "One email says 15 March and the other says 18 March. The launch date needs confirmation.",
-    missing: "Who will approve the completed page?",
-    question: "Which launch date should I plan for, 15 or 18 March?",
   },
 ] satisfies Array<ProjectExample & {
   id: string;
   title: string;
   description: string;
-  confirmed: string;
-  unclear: string;
-  missing: string;
-  question: string;
 }>;
 
 export const studioExample: ProjectExample = examples[0];
+const studioSources = getSources(exampleRequest);
+const studioReview = localReview(studioSources).items;
+const studioChecklist = deliverableChecklist(studioReview);
+const studioQuestions = quoteQuestions(studioReview);
 
 export function SiteOverview({ onLoad, busy }: { onLoad: (example: ProjectExample) => void; busy: boolean }) {
   return (
     <section id="overview" className="site-overview" aria-labelledby="overview-title" tabIndex={-1}>
       <div className="overview-copy">
-        <h1 id="overview-title">Know what you’re quoting.</h1>
-        <p>BriefReady turns WhatsApp messages, emails and written call notes into a project brief you can edit. See what the client agreed to, ask about the gaps, and check later requests against the scope you saved.</p>
+        <h1 id="overview-title">Turn client messages into a project brief.</h1>
+        <p>Paste a WhatsApp message, email, or written call note. BriefReady gives you a checklist of the work the client asked for, a record of budget and responsibilities, and questions to send before you quote.</p>
         <div className="actions overview-actions">
           <a className="primary guide-link" href="#workspace">Start a brief</a>
           <button className="quiet" type="button" disabled={busy} onClick={() => onLoad(studioExample)}>Try the studio example</button>
         </div>
       </div>
       <figure className="review-graphic" aria-labelledby="graphic-caption">
-        <figcaption id="graphic-caption">From request to question <small>Studio example</small></figcaption>
+        <figcaption id="graphic-caption">What you get <small>Studio example</small></figcaption>
         <div className="graphic-input">
           <span className="graphic-label">Input · WhatsApp</span>
-          <blockquote>Location aur trial enquiry rakhna. Online booking baad mein dekhte hain.</blockquote>
+          <blockquote>{studioSources[0].text}</blockquote>
         </div>
         <div className="graphic-connector" aria-hidden="true" />
-        <div className="graphic-review">
-          <div><span className="status confirmed">Confirmed</span><p>Location and trial enquiries</p></div>
-          <div><span className="status unclear">Unclear</span><p>Online booking at launch</p></div>
+        <div className="graphic-output">
+          <span className="graphic-label">From the deliverables checklist</span>
+          <ul className="graphic-checklist">{studioChecklist.map((task) => <li key={task}>{task}</li>)}</ul>
         </div>
         <div className="graphic-connector" aria-hidden="true" />
         <div className="graphic-output">
           <span className="graphic-label">Output · Question to copy</span>
-          <p>Should online booking be included at launch or saved for later?</p>
+          <p>{studioQuestions.find(({ topic }) => topic === "How it should work")?.text}</p>
         </div>
       </figure>
     </section>
@@ -85,14 +73,16 @@ export function SiteOverview({ onLoad, busy }: { onLoad: (example: ProjectExampl
 
 export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) => void; busy: boolean }) {
   const [exampleIndex, setExampleIndex] = useState(0);
+  const [exampleOutput, setExampleOutput] = useState<"brief" | "questions">("brief");
   const example = examples[exampleIndex];
+  const sampleReview = localReview(getSources(example.request)).items;
 
   return (
     <>
       <section id="how-it-works" className="guide-section" aria-labelledby="how-title" tabIndex={-1}>
         <div className="guide-heading">
           <h2 id="how-title">How BriefReady works</h2>
-          <p>Start with the words the client sent. The review helps you turn them into something you can price, share, and refer to once work starts.</p>
+          <p>Before quoting, use the draft to check what you can promise and the client reply to settle open decisions. After written approval, save the agreed scope as a file you can reopen when a new request comes in.</p>
         </div>
         <ol className="guide-steps">
           <li>
@@ -104,8 +94,8 @@ export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) 
             <p><strong>Confirmed</strong> means the client stated it. <strong>Unclear</strong> means the wording needs a decision. <strong>Missing</strong> means the detail is absent. Click a quote to see it in context, then edit the review if needed.</p>
           </li>
           <li>
-            <h3>Use the output</h3>
-            <p>Copy the editable brief, deliverables checklist, or up to three client questions. When the client replies, review their updates and record written approval. Download the scope file to compare a later request.</p>
+            <h3>Copy the brief and client reply</h3>
+            <p>The brief lists deliverables, client responsibilities, budget, timing, and exclusions. The separate reply gives you up to three questions to send. You can edit either before copying.</p>
           </li>
         </ol>
       </section>
@@ -117,7 +107,10 @@ export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) 
         </div>
         <div className="example-picker" role="group" aria-label="Choose an example">
           {examples.map((item, index) => (
-            <button key={item.id} className="filter-button" type="button" aria-pressed={index === exampleIndex} aria-controls="example-details" onClick={() => setExampleIndex(index)}>
+            <button key={item.id} className="filter-button" type="button" aria-pressed={index === exampleIndex} aria-controls="example-details" onClick={() => {
+              setExampleIndex(index);
+              setExampleOutput("brief");
+            }}>
               {item.name}
             </button>
           ))}
@@ -136,13 +129,14 @@ export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) 
               <pre className="original example-request">{example.request}</pre>
             </div>
             <div>
-              <h4>What to take from the review</h4>
-              <dl className="example-findings">
-                <div><dt><span className="status confirmed">Confirmed</span></dt><dd>{example.confirmed}</dd></div>
-                <div><dt><span className="status unclear">Unclear</span></dt><dd>{example.unclear}</dd></div>
-                <div><dt><span className="status missing">Missing</span></dt><dd>{example.missing}</dd></div>
-              </dl>
-              <div className="example-question"><strong>A question you can send</strong><p>{example.question}</p></div>
+              <h4>What BriefReady produces</h4>
+              <div className="example-picker" role="group" aria-label="Example output">
+                <button type="button" className="filter-button" aria-pressed={exampleOutput === "brief"} onClick={() => setExampleOutput("brief")}>Generated brief</button>
+                <button type="button" className="filter-button" aria-pressed={exampleOutput === "questions"} onClick={() => setExampleOutput("questions")}>Client questions</button>
+              </div>
+              <pre className="original example-output" tabIndex={0} aria-label={exampleOutput === "brief" ? "Generated brief preview" : "Client questions preview"}>
+                {exampleOutput === "brief" ? createBrief(sampleReview) : createQuestions(sampleReview)}
+              </pre>
             </div>
           </div>
         </article>

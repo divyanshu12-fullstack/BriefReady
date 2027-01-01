@@ -3,9 +3,13 @@ import { expect, test } from "@playwright/test";
 test("review the studio example, highlight evidence, edit, and copy both outputs", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
-  await page.getByRole("button", { name: "Load example" }).click();
+  await expect(page.getByRole("figure", { name: /What you get/ }).getByText(/studio ki simple website chahiye/)).toBeVisible();
+  await page.getByRole("button", { name: "Try the studio example" }).click();
   await page.getByRole("button", { name: "Review request", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Original request" })).toBeVisible();
+  const priorities = page.getByRole("complementary", { name: "Ask before you quote" });
+  await expect(priorities.getByText(/WhatsApp or a form.*online booking/)).toBeVisible();
+  await expect(priorities.getByText(/target launch date.*copy and photos/)).toBeVisible();
   await page.getByRole("button", { name: /WhatsApp.*Location aur trial enquiry/ }).first().click();
   await expect(page.locator("mark")).toContainText("Location aur trial enquiry");
   const budget = page.getByRole("article").filter({ hasText: "Client budget ceiling: ₹18,000." });
@@ -14,6 +18,7 @@ test("review the studio example, highlight evidence, edit, and copy both outputs
   await budget.getByRole("button", { name: "Save item" }).click();
   const brief = page.getByRole("textbox", { name: "Draft brief", exact: true });
   await expect(brief).toHaveValue(/Budget is capped at ₹18,000/);
+  await expect(brief).toHaveValue(/Client responsibilities\n- Client will send the logo/);
   await brief.fill("My edited project brief");
   await page.getByRole("button", { name: "Copy brief", exact: true }).click();
   await expect(page.getByText("Copied.", { exact: true })).toBeVisible();
@@ -107,6 +112,9 @@ test("mobile menu reaches the guide and a case loads without overwriting an exis
   const picker = page.getByRole("group", { name: "Choose an example" });
   await picker.getByRole("button", { name: "Tuition centre" }).click();
   await expect(page.getByRole("heading", { name: "An admissions page with two launch dates" })).toBeVisible();
+  await expect(page.getByLabel("Generated brief preview")).toContainText("Add a contact form.");
+  await page.getByRole("group", { name: "Example output" }).getByRole("button", { name: "Client questions" }).click();
+  await expect(page.getByLabel("Client questions preview")).toContainText("15 March or 18 March");
   await page.getByRole("button", { name: "Use this example" }).click();
   const input = page.getByLabel("Paste a client request");
   await expect(input).toBeFocused();

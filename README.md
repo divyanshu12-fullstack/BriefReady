@@ -18,9 +18,9 @@ For the optional AI-assisted review, copy `.env.example` to `.env.local` and set
 ## The core workflow
 
 1. Paste one project request. For a request spanning several channels, label excerpts with `WhatsApp:`, `Phone notes:`, or `Email:` on separate lines.
-2. Filter the review to Confirmed, Unclear, or Missing. Select a quote to highlight the original, then use **Back to review item** to resume. Call notes stay unverified until the client confirms them in their own words.
+2. Start with **Ask before you quote** for the decisions that could change the work or timing. Filter to Confirmed, Unclear, or Missing to check each finding against its original wording. Call notes stay unverified until the client confirms them in their own words.
 3. Edit a card or add a requirement with an exact excerpt. The brief and client questions update from the review. You can also edit either output directly.
-4. Use the workflow navigation to jump to the brief, questions, or client follow-up. A manually edited output stays as written until you regenerate it from the current review.
+4. Copy the draft brief with a deliverables checklist, confirmed responsibilities, budget, timing and exclusions, plus the open decisions. Copy the separate client reply if you want to ask the top questions first. A manually edited output stays as written until you regenerate it from the current review.
 5. Under **Client follow-up and scope**, paste a reply and select **Review reply**. Try **Load studio reply** for the example. Add a suggestion or choose which review item it should replace. You can also edit the review directly using an exact excerpt from the appended reply.
 6. Review the proposed scope, record who approved it, and paste the client’s written approval. **Save approved scope** uses the confirmed review items and lists open decisions separately. If those confirmed items change while you are recording approval, check the updated scope before confirming again. Download the JSON file to keep the record.
 7. Open the file from a fresh tab using **Open scope file** in the main navigation or scope section. Paste a later request and compare it with the saved scope. For the studio demo, first apply the reply’s booking exclusion, then try **Load sample follow-up**. Booking reverses that boundary and deposits are a new request.

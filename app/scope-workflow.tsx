@@ -239,6 +239,7 @@ function ReplyUpdate({ item, current, onApply, onSkip }: {
   return (
     <article className="reply-update">
       <span className={`status ${item.status}`}>{item.status === "confirmed" ? "Confirmed" : "Unclear"}</span>
+      {item.kind === "exclusion" && <span className="category reply-exclusion">{item.status === "confirmed" ? "Explicit exclusion" : "Proposed exclusion"}</span>}
       <p><strong>{item.summary}</strong></p>
       <p className="field-help"><q>{item.evidence?.quote}</q></p>
       <div className="update-actions">

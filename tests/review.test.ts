@@ -7,6 +7,7 @@ import {
   findEvidence,
   getSources,
   localReview,
+  quoteQuestions,
   requestError,
   verifySuggestions,
   type Suggestion,
@@ -23,6 +24,39 @@ test("the studio request separates features, budget, call notes, and tentative b
   assert.ok(review.items.filter((item) => item.evidence?.sourceId === "source-2").every((item) => item.status === "unclear"));
   assert.doesNotMatch(createBrief(review.items).split("Confirmed details")[0], /booking/i);
   assert.equal(createQuestions(review.items).match(/^\d+\./gm)?.length, 3);
+});
+
+test("the studio outputs a task checklist and specific decisions before quoting", () => {
+  const { items } = localReview(getSources(exampleRequest));
+  const brief = createBrief(items);
+  assert.match(brief, /\[ \] Build the studio website\./);
+  assert.match(brief, /\[ \] Show the location\./);
+  assert.match(brief, /\[ \] Provide a way to enquire about a trial\./);
+  assert.match(brief, /Client responsibilities\n- Client will send the logo\./);
+  assert.match(brief, /Budget and timing\n- Client budget ceiling: ₹18,000\./);
+  const questions = quoteQuestions(items);
+  assert.match(questions[1].text, /WhatsApp or a form.*online booking/);
+  assert.match(questions[2].text, /launch date.*copy and photos/);
+});
+
+test("local review keeps explicit page names and separates work from a same-sentence exclusion", () => {
+  const { items } = localReview(getSources("Email: We need a website with a contact form, but no online booking. Pages: Home, About and Contact. Budget is Rs. 26,000."));
+  const brief = createBrief(items);
+  assert.match(brief, /\[ \] Add a contact form\./);
+  assert.match(brief, /\[ \] Include these pages: Home, About and Contact\./);
+  assert.match(brief, /Explicit exclusions\n- Online booking/);
+  assert.doesNotMatch(brief, /\[ \].*booking/i);
+  assert.match(brief, /Rs\. 26,000/);
+  assert.match(createQuestions(items), /Where should contact form submissions go/);
+});
+
+test("a feature explicitly requested and excluded stays open until the client resolves it", () => {
+  const { items } = localReview(getSources("Email: Please build a website and include online booking.\nWhatsApp: No online booking for launch."));
+  const booking = items.filter((item) => item.category === "feature" && /booking/i.test(item.summary));
+  assert.equal(booking.length, 2);
+  assert.ok(booking.every((item) => item.status === "unclear"));
+  assert.doesNotMatch(createBrief(items), /\[ \].*booking/i);
+  assert.match(createQuestions(items), /Should I include online booking in the launch scope/);
 });
 
 test("an excerpt points to the exact characters in the original", () => {
