@@ -63,16 +63,16 @@ const gaps: Partial<Record<Category, string>> = {
   approval: "Who will approve the finished work, and what will they check?",
 };
 
-export function requestError(value: string) {
+export function requestError(value: string, emptyMessage = "Paste some project details before starting a review.") {
   if (value.length > MAX_REQUEST_LENGTH) return "Keep the request to 8,000 characters or fewer.";
   if (!getSources(value).some((source) => /[\p{L}\p{N}]/u.test(source.text))) {
-    return "Paste some project details before starting a review.";
+    return emptyMessage;
   }
   return null;
 }
 
 export function getSources(original: string): Source[] {
-  const headings = [...original.matchAll(/^(WhatsApp|Email|Phone notes|Call notes|Client message):[ \t]*(?:\r?\n)?/gim)];
+  const headings = [...original.matchAll(/^(WhatsApp|Email|Phone notes|Call notes|Client message|Client reply):[ \t]*(?:\r?\n)?/gim)];
   const sources: Source[] = [];
   function add(label: string, kind: Source["kind"], start: number, end: number) {
     const raw = original.slice(start, end);
@@ -100,7 +100,7 @@ export function findEvidence(sources: Source[], sourceId: string, quote: string)
 }
 
 const tentative = /\b(?:maybe|might|may|possibly|potentially|optional|if|depending on|later|eventually|nice to have|not sure|thinking about|could include|baad mein|shayad)\b|\?/i;
-const exclusion = /\b(?:(?:do not|don['’]t|does not|doesn['’]t|won['’]t|not)\s+(?:need|want|include|require|use|provide)|no need|no\s+(?:booking|login|payment|contact form|blog)|out of scope|exclude|skip|without)\b/i;
+const exclusion = /\b(?:(?:do not|don['’]t|does not|doesn['’]t|won['’]t|not)\s+(?:need|want|include|require|use|provide)|no need|no\s+(?:(?:online )?booking|login|payment|contact form|blog)|out of scope|exclude|remove|skip|without)\b/i;
 
 function evidenceContext(source: Source, evidence: Evidence) {
   const offset = evidence.start - source.start;
@@ -174,23 +174,33 @@ export function addMissingItems(items: ReviewItem[]): ReviewItem[] {
 }
 
 const features = [
-  { match: /\b(?:online booking|booking system|appointment scheduling)\b/i, label: "Online booking" },
+  { match: /\b(?:online booking|booking system|appointment scheduling|(?:pick|choose|book|select)\s+(?:a\s+)?(?:trial\s+|class\s+|appointment\s+)?(?:time\s+)?slot)\b/i, label: "Online booking" },
   { match: /\b(?:contact form|contact page)\b/i, label: "Contact form or page", useMatch: true },
   { match: /\b(?:trial enquir(?:y|ies)|trial inquir(?:y|ies))\b/i, label: "A way to enquire about a trial" },
   { match: /\b(?:location|opening hours)\b/i, label: "Location or opening-hours information", useMatch: true },
-  { match: /\b(?:WhatsApp button|WhatsApp link)\b/i, label: "WhatsApp enquiry link" },
+  { match: /\bWhatsApp\s+(?:enquiry\s+)?(?:button|link)\b/i, label: "WhatsApp enquiry link" },
   { match: /\b(?:login|sign-in|user accounts)\b/i, label: "User sign-in" },
+  { match: /\b(?:deposit payments?|online deposits?|pay\s+(?:a\s+)?(?:trial\s+|booking\s+)?deposit)\b/i, label: "Deposit payments" },
   { match: /\b(?:online payments?|payment gateway|online deposits?)\b/i, label: "Online payments" },
   { match: /\b(?:photo gallery|private galleries|blog|newsletter|product catalogue|product catalog)\b/i, label: "Website feature", useMatch: true },
 ];
 
+export function featureLabels(text: string) {
+  return features.flatMap((feature) => {
+    const matchingPhrase = text.match(feature.match)?.[0];
+    if (!matchingPhrase) return [];
+    return feature.useMatch ? [matchingPhrase.toLowerCase()] : [feature.label.toLowerCase()];
+  });
+}
+
+export function splitExcerpts(text: string) {
+  return text.split(/(?<=[.!?])\s+|\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
 function collectLocalSuggestions(sources: Source[]) {
   const suggestions: Suggestion[] = [];
   for (const source of sources) {
-    const lines = source.text.split(/(?<=[.!?])\s+|\r?\n/);
-    for (const raw of lines) {
-      const quote = raw.trim();
-      if (!quote) continue;
+    for (const quote of splitExcerpts(source.text)) {
       const isTentative = tentative.test(quote) || source.kind === "notes";
       const exclusionOffset = quote.search(exclusion);
       const isExclusion = exclusionOffset !== -1;
@@ -233,7 +243,9 @@ function collectLocalSuggestions(sources: Source[]) {
       } else if (/\b(?:copy|logo|photos?|images|content)\b/i.test(quote) && isTentative) {
         add("content", "detail", "Content ownership or handoff needs confirmation.", gaps.content, true);
       }
-      if (/\b(?:launch(?:ing)?|deadline|go live|delivery date|ASAP|jaldi)\b/i.test(quote)) {
+      const mentionsTiming = /\b(?:deadline|go live|delivery date|ASAP|jaldi)\b/i.test(quote)
+        || /\blaunch(?:ing)?\s+(?:by|on|before|after|around|in|next|this|date|soon|quickly|\d)/i.test(quote);
+      if (mentionsTiming) {
         const absoluteDate = /\b(?:\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}|20\d\d-\d\d-\d\d)\b/i.test(quote);
         if (!isExclusion) add("date", "detail", absoluteDate ? quote : "Launch or delivery date needs confirmation.", gaps.date, isTentative || !absoluteDate);
       }

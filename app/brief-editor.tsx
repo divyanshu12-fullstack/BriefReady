@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ScopeWorkflow } from "./scope-workflow";
+import { appendReply } from "../lib/scope";
 import {
   addMissingItems,
   categories,
@@ -37,6 +39,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   const [highlight, setHighlight] = useState<Evidence | null>(null);
   const [briefOverride, setBriefOverride] = useState<string | null>(null);
   const [questionsOverride, setQuestionsOverride] = useState<string | null>(null);
+  const [draftSession, setDraftSession] = useState(0);
   const nextId = useRef(0);
   const requestField = useRef<HTMLTextAreaElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
@@ -58,6 +61,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
     setHighlight(null);
     setBriefOverride(null);
     setQuestionsOverride(null);
+    setDraftSession((session) => session + 1);
     requestAnimationFrame(() => resultHeading.current?.focus());
   }
 
@@ -123,10 +127,28 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
     setHighlight({ ...evidence });
   }
 
+  function addClientReply(reply: string): ReturnType<typeof appendReply> {
+    if (pending || (editingRequest && input !== original)) {
+      return { error: "Finish or cancel the current request edit before adding a reply." };
+    }
+    const result = appendReply(original, reply);
+    if ("original" in result) {
+      setOriginal(result.original);
+      setInput(result.original);
+      setEditingRequest(false);
+      setHighlight(null);
+      setEditingItem(null);
+    }
+    return result;
+  }
+
   return (
     <>
       <header className="site-header">
-        <div className="header-content"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span><span className="brand">BriefReady</span></div>
+        <div className="header-content">
+          <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span><span className="brand">BriefReady</span>
+          <a className="quiet header-link" href="#scope-workflow">Open a saved scope</a>
+        </div>
       </header>
       <main className="workspace">
         <div className="intro">
@@ -199,6 +221,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                 <div className="status-key status-counts" aria-label="Review totals">
                   {Object.entries(statuses).map(([status, label]) => <span key={status} className={`status ${status}`}>{label} <b>{review.items.filter((item) => item.status === status).length}</b></span>)}
                 </div>
+                <a className="quiet workflow-link" href="#scope-workflow">Add a client reply or save scope</a>
                 <div className="items">
                   {review.items.map((item) => (
                     <article className="item" key={item.id}>
@@ -232,6 +255,14 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
             <CopyEditor id="client-questions" title="Questions for the client" help="Up to three open decisions to confirm before quoting." label="Copy questions" value={questionsOverride ?? createQuestions(review.items)} onChange={setQuestionsOverride} reset={questionsOverride === null ? undefined : () => setQuestionsOverride(null)} />
           </div>
         )}
+        <ScopeWorkflow
+          original={original}
+          review={review}
+          sources={sources}
+          draftSession={draftSession}
+          onAppend={addClientReply}
+          onApply={(item, replaceId) => saveItem({ ...item, id: replaceId || item.id })}
+        />
       </main>
     </>
   );
