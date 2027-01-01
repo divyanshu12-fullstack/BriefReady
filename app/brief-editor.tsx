@@ -39,6 +39,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   const [useAI, setUseAI] = useState(false);
   const [pending, setPending] = useState(false);
   const [inputError, setInputError] = useState("");
+  const [scopeFileError, setScopeFileError] = useState("");
   const [editingItem, setEditingItem] = useState<string | null>(null);
   const [filter, setFilter] = useState<ReviewFilter>("all");
   const [showOriginal, setShowOriginal] = useState(false);
@@ -53,6 +54,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const highlightMark = useRef<HTMLElement>(null);
   const scopeFile = useRef<HTMLInputElement>(null);
+  const scopeFileErrorMessage = useRef<HTMLParagraphElement>(null);
   const replaceExampleButton = useRef<HTMLButtonElement>(null);
   const workspaceSection = useRef<HTMLElement>(null);
   const sources = getSources(original);
@@ -208,9 +210,14 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
     return result;
   }
 
+  function reportScopeFileError(message: string) {
+    setScopeFileError(message);
+    if (message) requestAnimationFrame(() => scopeFileErrorMessage.current?.focus());
+  }
+
   return (
     <>
-      <SiteHeader onOpenScope={() => scopeFile.current?.click()} />
+      <SiteHeader />
       <a className="workspace-jump" href="#workspace" hidden={workspaceVisible}>
         Test it Yourself <span className="workspace-jump-arrow" aria-hidden="true" />
       </a>
@@ -220,8 +227,12 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
         <section ref={workspaceSection} id="workspace" className="project-workspace" aria-labelledby="workspace-title" tabIndex={-1}>
           <div className="workspace-heading">
             <h2 id="workspace-title">Project workspace</h2>
-            <a className="quiet workflow-link" href="#examples">See all examples</a>
+            <div className="workspace-actions">
+              <a className="quiet workflow-link" href="#examples">See all examples</a>
+              <button type="button" className="quiet scope-import" onClick={() => scopeFile.current?.click()}>Open scope file</button>
+            </div>
           </div>
+          {scopeFileError && <p ref={scopeFileErrorMessage} tabIndex={-1} className="error scope-file-error" role="alert">{scopeFileError}</p>}
 
           {review && (
             <nav className="workflow-nav" aria-label="Project workflow">
@@ -379,6 +390,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
           )}
           <ScopeWorkflow
             scopeFile={scopeFile}
+            onFileError={reportScopeFileError}
             original={original}
             review={review}
             sources={sources}

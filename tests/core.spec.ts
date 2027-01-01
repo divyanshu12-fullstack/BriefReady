@@ -122,7 +122,7 @@ test("phone navigation filters reviews, returns from evidence, and preserves req
 
 test("mobile menu reaches the guide and a case loads without overwriting an existing paste", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/#scope-workflow");
+  await page.goto("/#workspace");
   const banner = page.getByRole("banner");
   const menu = banner.getByRole("button", { name: "Menu", exact: true });
   await menu.click();

@@ -11,7 +11,7 @@ const links = [
   ["#use-cases", "Use cases"],
 ] as const;
 
-export function SiteHeader({ onOpenScope }: { onOpenScope: () => void }) {
+export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
 
@@ -47,14 +47,9 @@ export function SiteHeader({ onOpenScope }: { onOpenScope: () => void }) {
           Menu
         </button>
         <nav id="site-navigation" className="site-nav" aria-label="Main navigation" data-open={menuOpen}>
-          <div className="site-nav-links">
-            {links.map(([href, label]) => (
-              <a key={href} className="quiet" href={href} onClick={() => setMenuOpen(false)}>{label}</a>
-            ))}
-          </div>
-          <button type="button" className="quiet nav-import" onClick={() => { closeMenu(); onOpenScope(); }}>
-            Open scope file
-          </button>
+          {links.map(([href, label]) => (
+            <a key={href} className="quiet" href={href} onClick={() => setMenuOpen(false)}>{label}</a>
+          ))}
         </nav>
       </div>
     </header>

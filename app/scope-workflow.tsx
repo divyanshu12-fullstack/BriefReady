@@ -20,8 +20,9 @@ import {
 
 type ReplyResult = ReturnType<typeof appendReply>;
 
-export function ScopeWorkflow({ scopeFile, original, review, sources, draftSession, onAppend, onApply }: {
+export function ScopeWorkflow({ scopeFile, onFileError, original, review, sources, draftSession, onAppend, onApply }: {
   scopeFile: RefObject<HTMLInputElement | null>;
+  onFileError: (message: string) => void;
   original: string;
   review: Review | null;
   sources: Source[];
@@ -31,24 +32,17 @@ export function ScopeWorkflow({ scopeFile, original, review, sources, draftSessi
 }) {
   const [scope, setScope] = useState<ApprovedScope | null>(null);
   const [scopeSession, setScopeSession] = useState(0);
-  const [fileError, setFileError] = useState("");
   const [fileMessage, setFileMessage] = useState("");
   const importSequence = useRef(0);
   const scopeHeading = useRef<HTMLHeadingElement>(null);
-  const fileErrorMessage = useRef<HTMLParagraphElement>(null);
 
   function openScope(nextScope: ApprovedScope, message: string) {
     importSequence.current++;
     setScope(nextScope);
     setScopeSession((session) => session + 1);
-    setFileError("");
+    onFileError("");
     setFileMessage(message);
     requestAnimationFrame(() => scopeHeading.current?.focus());
-  }
-
-  function showFileError(message: string) {
-    setFileError(message);
-    requestAnimationFrame(() => fileErrorMessage.current?.focus());
   }
 
   async function importScope(event: ChangeEvent<HTMLInputElement>) {
@@ -57,22 +51,22 @@ export function ScopeWorkflow({ scopeFile, original, review, sources, draftSessi
     input.value = "";
     if (!file) return;
     const sequence = ++importSequence.current;
-    setFileError("");
+    onFileError("");
     setFileMessage("");
     if (file.size > MAX_SCOPE_FILE_BYTES) {
-      showFileError("The project file must be 256 KB or smaller.");
+      onFileError("The project file must be 256 KB or smaller.");
       return;
     }
     try {
       const parsed = parseScope(await file.text());
       if (sequence !== importSequence.current) return;
       if ("error" in parsed) {
-        showFileError(parsed.error);
+        onFileError(parsed.error);
         return;
       }
       openScope(parsed.scope, "Saved scope opened.");
     } catch {
-      if (sequence === importSequence.current) showFileError("The file could not be opened. Try choosing it again.");
+      if (sequence === importSequence.current) onFileError("The file could not be opened. Try choosing it again.");
     }
   }
 
@@ -90,13 +84,9 @@ export function ScopeWorkflow({ scopeFile, original, review, sources, draftSessi
   }
 
   return (
-    <section className="scope-workflow" id="scope-workflow" aria-labelledby="workflow-title">
-      <div className="workflow-heading">
-        <h2 id="workflow-title">Client follow-up and scope</h2>
-        <button type="button" className="quiet" onClick={() => scopeFile.current?.click()}>Open scope file</button>
-        <input ref={scopeFile} type="file" accept=".json,application/json" aria-label="BriefReady scope file" hidden onChange={importScope} />
-      </div>
-      {fileError && <p ref={fileErrorMessage} tabIndex={-1} className="error scope-file-error" role="alert">{fileError}</p>}
+    <section className="scope-workflow" id="scope-workflow" aria-labelledby="workflow-title" hidden={!review && !scope}>
+      <h2 id="workflow-title">Client follow-up and scope</h2>
+      <input ref={scopeFile} type="file" accept=".json,application/json" aria-label="BriefReady scope file" hidden onChange={importScope} />
 
       {review && (
         <div className="scope-grid">
@@ -111,7 +101,7 @@ export function ScopeWorkflow({ scopeFile, original, review, sources, draftSessi
         </div>
       )}
 
-      {scope ? (
+      {scope && (
         <div className="scope-grid approved-grid">
           <section className="panel saved-scope" aria-labelledby="saved-title">
             <div className="panel-heading">
@@ -152,8 +142,6 @@ export function ScopeWorkflow({ scopeFile, original, review, sources, draftSessi
 
           <ScopeComparison key={scopeSession} scope={scope} />
         </div>
-      ) : !review && (
-        <p className="field-help">Review a request to record an agreed scope, or open a saved file to compare a later request.</p>
       )}
     </section>
   );
