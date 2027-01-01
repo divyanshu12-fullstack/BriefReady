@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
+import icon from "./icon.png";
 
 const links = [
   ["#workspace", "Workspace"],
@@ -30,7 +32,7 @@ export function SiteHeader({ onOpenScope }: { onOpenScope: () => void }) {
     >
       <div className="header-content">
         <a className="brand-link" href="#overview" onClick={() => setMenuOpen(false)}>
-          <span className="brand-mark" aria-hidden="true"><i /></span>
+          <Image className="brand-mark" src={icon} width={34} height={34} alt="" unoptimized />
           <span className="brand">BriefReady</span>
         </a>
         <button

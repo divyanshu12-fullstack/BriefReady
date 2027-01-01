@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 test("the floating workspace link lands below the guide and stays out of the editor", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await expect(page.getByRole("link", { name: "BriefReady", exact: true }).locator("img")).toBeVisible();
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /\/icon\.png/);
   expect(await page.locator("main > section").last().getAttribute("id")).toBe("workspace");
   const jump = page.getByRole("link", { name: "Test it Yourself", exact: true });
   await expect(jump).toBeVisible();
