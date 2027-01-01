@@ -1,5 +1,25 @@
 import { expect, test } from "@playwright/test";
 
+test("the floating workspace link lands below the guide and stays out of the editor", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  expect(await page.locator("main > section").last().getAttribute("id")).toBe("workspace");
+  const jump = page.getByRole("link", { name: "Test it Yourself", exact: true });
+  await expect(jump).toBeVisible();
+  await page.getByRole("link", { name: "BriefReady", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(jump).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#workspace$/);
+  await expect(page.getByRole("heading", { name: "Project workspace" })).toBeInViewport();
+  await expect(jump).toBeHidden();
+  await expect(page.getByLabel("Paste a client request")).toBeVisible();
+  await page.getByRole("link", { name: "BriefReady", exact: true }).click();
+  await expect(jump).toBeVisible();
+});
+
 test("review the studio example, highlight evidence, edit, and copy both outputs", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");

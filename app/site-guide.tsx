@@ -43,7 +43,7 @@ export function SiteOverview({ onLoad, busy }: { onLoad: (example: ProjectExampl
   return (
     <section id="overview" className="site-overview" aria-labelledby="overview-title" tabIndex={-1}>
       <div className="overview-copy">
-        <h1 id="overview-title">Turn client messages into a project brief.</h1>
+        <h1 id="overview-title">Turn client messages into <em>a project brief.</em></h1>
         <p>Paste a WhatsApp message, email, or written call note. BriefReady gives you a checklist of the work the client asked for, a record of budget and responsibilities, and questions to send before you quote.</p>
         <div className="actions overview-actions">
           <a className="primary guide-link" href="#workspace">Start a brief</a>
@@ -57,12 +57,12 @@ export function SiteOverview({ onLoad, busy }: { onLoad: (example: ProjectExampl
           <blockquote>{studioSources[0].text}</blockquote>
         </div>
         <div className="graphic-connector" aria-hidden="true" />
-        <div className="graphic-output">
+        <div className="graphic-output graphic-tasks">
           <span className="graphic-label">From the deliverables checklist</span>
           <ul className="graphic-checklist">{studioChecklist.map((task) => <li key={task}>{task}</li>)}</ul>
         </div>
         <div className="graphic-connector" aria-hidden="true" />
-        <div className="graphic-output">
+        <div className="graphic-output graphic-question">
           <span className="graphic-label">Output · Question to copy</span>
           <p>{studioQuestions.find(({ topic }) => topic === "How it should work")?.text}</p>
         </div>

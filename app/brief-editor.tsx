@@ -47,16 +47,28 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   const [questionsOverride, setQuestionsOverride] = useState<string | null>(null);
   const [draftSession, setDraftSession] = useState(0);
   const [queuedExample, setQueuedExample] = useState<ProjectExample | null>(null);
+  const [workspaceVisible, setWorkspaceVisible] = useState(false);
   const nextId = useRef(0);
   const requestField = useRef<HTMLTextAreaElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const highlightMark = useRef<HTMLElement>(null);
   const scopeFile = useRef<HTMLInputElement>(null);
   const replaceExampleButton = useRef<HTMLButtonElement>(null);
+  const workspaceSection = useRef<HTMLElement>(null);
   const sources = getSources(original);
   const visibleItems = review?.items.filter((item) => filter === "all" || item.status === filter || item.id === editingItem) ?? [];
   const priorities = review ? quoteQuestions(review.items) : [];
   const hasRequestEdits = Boolean(review && input !== original);
+
+  useEffect(() => {
+    const workspace = workspaceSection.current;
+    if (!workspace) return;
+    const observer = new IntersectionObserver(([entry]) => setWorkspaceVisible(entry.isIntersecting), {
+      rootMargin: "-12% 0px -25% 0px",
+    });
+    observer.observe(workspace);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (highlight && !editingRequest) {
@@ -199,9 +211,13 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   return (
     <>
       <SiteHeader onOpenScope={() => scopeFile.current?.click()} />
+      <a className="workspace-jump" href="#workspace" hidden={workspaceVisible}>
+        Test it Yourself <span className="workspace-jump-arrow" aria-hidden="true" />
+      </a>
       <main className="workspace">
         <SiteOverview onLoad={loadExample} busy={pending} />
-        <section id="workspace" className="project-workspace" aria-labelledby="workspace-title" tabIndex={-1}>
+        <SiteGuide onLoad={loadExample} busy={pending} />
+        <section ref={workspaceSection} id="workspace" className="project-workspace" aria-labelledby="workspace-title" tabIndex={-1}>
           <div className="workspace-heading">
             <h2 id="workspace-title">Project workspace</h2>
             <a className="quiet workflow-link" href="#examples">See all examples</a>
@@ -371,7 +387,6 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
             onApply={(item, replaceId) => saveItem({ ...item, id: replaceId || item.id })}
           />
         </section>
-        <SiteGuide onLoad={loadExample} busy={pending} />
       </main>
     </>
   );
