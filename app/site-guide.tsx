@@ -51,7 +51,7 @@ export function SiteOverview({ onLoad, busy }: { onLoad: (example: ProjectExampl
         </div>
       </div>
       <figure className="review-graphic" aria-labelledby="graphic-caption">
-        <figcaption id="graphic-caption">What you get <small>Studio example</small></figcaption>
+        <figcaption id="graphic-caption">What you get</figcaption>
         <div className="graphic-input">
           <span className="graphic-label">Client message</span>
           <blockquote>{studioMessage}</blockquote>

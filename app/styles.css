@@ -46,6 +46,12 @@ h1, h2, h3, p { margin: 0; }
 .menu-toggle { display: none; }
 .menu-icon { display: grid; gap: 4px; width: 14px; }
 .menu-icon i { height: 1px; background: currentColor; }
+.site-footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 14px; }
+.footer-content { width: min(1176px, 100% - 64px); margin: auto; padding-block: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 24px; }
+.footer-content strong { color: var(--ink); }
+.footer-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-hover); font-weight: 600; text-underline-offset: 3px; }
+.footer-links a:hover { color: var(--ink); }
 .workspace { width: min(1176px, 100% - 64px); margin: 0 auto; padding: 26px 0 66px; }
 h1 { font: 700 clamp(34px, 5vw, 57px)/1.04 var(--display); letter-spacing: -.04em; margin-bottom: 14px; }
 h2 { font: 650 clamp(23px, 3vw, 28px)/1.18 var(--display); letter-spacing: -.035em; }
@@ -74,8 +80,7 @@ h3 { font: 650 25px/1.2 var(--display); letter-spacing: -.03em; }
   color: var(--surface);
   min-width: 0;
 }
-.review-graphic figcaption { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 13px; font: 650 22px/1.25 var(--display); }
-.review-graphic figcaption small { color: var(--dark-text); font: 600 12px/1.4 "Segoe UI", Arial, sans-serif; }
+.review-graphic figcaption { font: 650 22px/1.25 var(--display); }
 .graphic-input, .graphic-output { border-radius: 8px; padding: 12px 14px; overflow-wrap: anywhere; }
 .graphic-input { margin-top: 15px; background: var(--board-dark); }
 .graphic-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -417,7 +422,7 @@ mark { background: var(--highlight); color: var(--ink); border-radius: 2px; }
 }
 @media (max-width: 760px) {
   :root { --workflow-offset: calc(var(--site-bar-height) + 56px); }
-  .header-content, .workspace { width: calc(100% - 32px); }
+  .header-content, .workspace, .footer-content { width: calc(100% - 32px); }
   .workspace { padding-top: 25px; }
   .site-overview, .example-grid, .guide-steps, .use-case-list > div { grid-template-columns: minmax(0, 1fr); }
   .site-overview { min-height: auto; padding: 8px 0 0; gap: 23px; }
