@@ -18,6 +18,7 @@ test("the floating workspace link lands below the guide and stays out of the edi
   await expect(page.getByRole("heading", { name: "Project workspace" })).toBeInViewport();
   await expect(jump).toBeHidden();
   await expect(page.getByLabel("Paste a client request")).toBeVisible();
+  await expect(page.getByText("Rule Based Output", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Review request", exact: true })).toHaveAccessibleDescription("Find details and draft questions.");
   await expect(page.getByRole("button", { name: "Review manually", exact: true })).toHaveAccessibleDescription("Choose the details yourself.");
   await page.getByRole("link", { name: "BriefReady", exact: true }).click();
@@ -88,8 +89,9 @@ test("validate a bad paste and run a second review in the same session at phone 
   await page.getByRole("button", { name: "Replace pasted text" }).click();
   await page.getByRole("button", { name: "Review request", exact: true }).click();
   await page.getByRole("button", { name: "Edit request", exact: true }).click();
+  await expect(page.getByText("Reviewing the updated request replaces the current review and draft.", { exact: true })).toHaveCount(0);
   await page.getByLabel("Paste a client request").fill("Email: I need a landing page with a contact form.");
-  await page.getByRole("button", { name: "Review updated request" }).click();
+  await page.getByRole("button", { name: "Update review", exact: true }).click();
   await expect(page.getByRole("region", { name: "Draft brief preview" })).toContainText("Build the landing page.");
   await expect(page.getByRole("region", { name: "Missing from the request" }).getByText("Budget range or spending limit")).toBeVisible();
   await expect(page.getByRole("region", { name: "Original request" }).locator("pre")).not.toContainText("studio");

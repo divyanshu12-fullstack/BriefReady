@@ -17,7 +17,7 @@ Open [http://localhost:3000](http://localhost:3000). Local review and the manual
 
 Copy `.env.example` to `.env.local`, then fill in `OPENROUTER_API_KEY` with a key from your OpenRouter account. The app defaults to [GPT-4.1 Mini on OpenRouter](https://openrouter.ai/openai/gpt-4.1-mini). Set `OPENROUTER_MODEL` to a different OpenRouter model ID if that model supports [JSON Schema structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs). Restart the app after editing `.env.local`. For a hosted deployment, set these same variables in your host's server environment and redeploy.
 
-Select **Use AI review** before clicking **Review request** to send the pasted text through OpenRouter. Use fictional or redacted examples in a public demo. If OpenRouter is unavailable or returns an unusable result, the app runs the local review.
+When OpenRouter is configured, **Use AI review** is selected by default. **Review request** sends the pasted text through OpenRouter in this mode. Clear the checkbox to run the rule-based review in your browser. Use fictional or redacted examples in a public demo. If OpenRouter is unavailable or returns an unusable result, the app runs the local review.
 
 ## The core workflow
 

@@ -42,7 +42,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   const [original, setOriginal] = useState("");
   const [review, setReview] = useState<Review | null>(null);
   const [editingRequest, setEditingRequest] = useState(true);
-  const [useAI, setUseAI] = useState(false);
+  const [useAI, setUseAI] = useState(aiAvailable);
   const [pending, setPending] = useState(false);
   const [inputError, setInputError] = useState("");
   const [scopeFileError, setScopeFileError] = useState("");
@@ -75,6 +75,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   const draftSections = review ? briefSections(review.items) : [];
   const hasRequestEdits = Boolean(review && input !== original);
   const originalExpanded = showOriginal || Boolean(highlight);
+  const aiSelected = aiAvailable && useAI;
 
   useEffect(() => {
     const workspace = workspaceSection.current;
@@ -122,7 +123,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
       return;
     }
     setQueuedExample(null);
-    if (!useAI) {
+    if (!aiSelected) {
       openReview(input, localReview(getSources(input)));
       return;
     }
@@ -306,23 +307,31 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                   />
                   <div className="field-count">{input.length.toLocaleString("en-IN")} / {MAX_REQUEST_LENGTH.toLocaleString("en-IN")}</div>
                   {inputError && <p className="error" id="request-error" role="alert">{inputError}</p>}
-                  {aiAvailable && (
-                    <label className="opt-in"><input type="checkbox" checked={useAI} disabled={pending} onChange={(event) => setUseAI(event.target.checked)} />
-                      <span><strong>Use AI review</strong><small>Sends this request through OpenRouter. Remove contact details and credentials before sending.</small></span>
-                    </label>
-                  )}
+                  <div className="review-mode">
+                    <div className="review-mode-heading">
+                      {aiAvailable && (
+                        <label className="review-mode-toggle">
+                          <input type="checkbox" checked={aiSelected} disabled={pending} aria-describedby="review-mode-help" onChange={(event) => setUseAI(event.target.checked)} />
+                          Use AI review
+                        </label>
+                      )}
+                      <span className="review-mode-label" role="status">{aiSelected ? "AI Evaluated Output" : "Rule Based Output"}</span>
+                    </div>
+                    <p className="field-help" id="review-mode-help">{aiSelected
+                      ? "The automatic review sends your message through OpenRouter. Remove contact details and credentials before submitting."
+                      : "Uses built-in rules. Your message stays in your browser."}</p>
+                  </div>
                   <div className="request-actions">
                     <div>
-                      <button type="submit" className="primary" aria-describedby="automatic-review-help" disabled={pending}>{pending ? "Reviewing…" : review ? "Review updated request" : "Review request"}</button>
+                      <button type="submit" className="primary" aria-describedby="automatic-review-help" disabled={pending}>{pending ? "Reviewing…" : review ? "Update review" : "Review request"}</button>
                       <p className="field-help" id="automatic-review-help">Find details and draft questions.</p>
                     </div>
                     <div>
                       <button type="button" className="quiet" aria-describedby="manual-review-help" disabled={pending} onClick={startManualReview}>Review manually</button>
                       <p className="field-help" id="manual-review-help">Choose the details yourself.</p>
                     </div>
+                    {review && <button type="button" className="quiet request-cancel" disabled={pending} onClick={cancelRequestEdit}>Cancel edit</button>}
                   </div>
-                  {review && <button type="button" className="quiet" disabled={pending} onClick={cancelRequestEdit}>Cancel edit</button>}
-                  {review && <p className="field-help">Reviewing the updated request replaces the current review and draft.</p>}
                 </form>
               ) : (
                 <div id="original-content" hidden={!originalExpanded}>
