@@ -273,7 +273,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                     </div>
                   )}
                   <label className="field-label" htmlFor="request-input">Paste a client request</label>
-                  <p id="request-help" className="field-help">Paste one message, or label excerpts WhatsApp, Phone notes, or Email. Put a colon after each label.</p>
+                  <p id="request-help" className="field-help">Paste the client’s message as they wrote it.</p>
                   <textarea
                     ref={requestField}
                     id="request-input"
@@ -282,7 +282,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                     value={input}
                     disabled={pending}
                     onChange={(event) => { setInput(event.target.value); setInputError(""); setQueuedExample(null); }}
-                    placeholder={"WhatsApp:\nWe need a simple website before the opening.\n\nEmail:\nI’ll send the logo and photos."}
+                    placeholder="We need a simple website before the opening. I’ll send the logo and photos."
                     spellCheck={false}
                     rows={9}
                   />

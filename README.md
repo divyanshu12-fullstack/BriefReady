@@ -21,7 +21,7 @@ Select **Use AI review** before clicking **Review request** to send the pasted t
 
 ## The core workflow
 
-1. Paste one project request. For a request spanning several channels, label excerpts with `WhatsApp:`, `Phone notes:`, or `Email:` on separate lines.
+1. Paste the client’s message as written. If you combine multiple sources, you can label chat and email excerpts with `WhatsApp:` or `Email:`. Label your own call notes with `Phone notes:` so they stay unverified.
 2. Check **Confirmed by the client** for exact excerpts, **Needs clarification** for tentative or conflicting details, and **Missing from the request** for gaps such as an unstated budget. Call notes stay unverified until the client confirms them in their own words.
 3. Edit a card or add a requirement with an exact excerpt. The brief and client questions update from the review. You can also edit either output directly.
 4. Use **Copy questions** in the review to send a short message before quoting. Copy the draft brief separately for the deliverables checklist, confirmed details, exclusions, and open questions. A manually edited output stays as written until you regenerate it from the current review.

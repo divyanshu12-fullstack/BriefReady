@@ -46,13 +46,10 @@ export type Review = {
   notice?: string;
 };
 
-export const exampleRequest = `WhatsApp:
-Bhai, studio ki simple website chahiye. Location aur trial enquiry rakhna. Online booking baad mein dekhte hain.
+export const exampleRequest = `Bhai, studio ki simple website chahiye. Location aur trial enquiry rakhna. Online booking baad mein dekhte hain.
 
-Phone notes:
-Owner mentioned launching before the opening. She may send photos next week.
+We’d like to launch before the opening. I may send photos next week.
 
-Email:
 Please keep it within ₹18,000. I’ll send the logo.`;
 
 const gaps: Partial<Record<Category, string>> = {

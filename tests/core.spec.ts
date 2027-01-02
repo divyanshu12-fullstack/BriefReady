@@ -29,6 +29,7 @@ test("review the studio example, highlight evidence, edit, and copy both outputs
   await page.goto("/");
   await expect(page.getByRole("figure", { name: /What you get/ }).getByText(/studio ki simple website chahiye/)).toBeVisible();
   await page.getByRole("button", { name: "Try the studio example" }).click();
+  await expect(page.getByRole("textbox", { name: "Paste a client request" })).toHaveValue(/^Bhai, studio ki simple website chahiye/);
   await page.getByRole("button", { name: "Review request", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Original request" })).toBeVisible();
   const review = page.getByRole("region", { name: "Request review", exact: true });
@@ -46,7 +47,7 @@ test("review the studio example, highlight evidence, edit, and copy both outputs
   await expect(questions).toHaveValue(/target launch date.*copy and photos/);
   await priorities.getByRole("button", { name: "Copy questions" }).click();
   await expect.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(await questions.inputValue());
-  await page.getByRole("button", { name: /WhatsApp.*Location aur trial enquiry/ }).first().click();
+  await page.getByRole("button", { name: /Pasted request.*Location aur trial enquiry/ }).first().click();
   await expect(page.locator("mark")).toContainText("Location aur trial enquiry");
   const budget = page.getByRole("article").filter({ hasText: "Client budget ceiling: ₹18,000." });
   await budget.getByRole("button", { name: /^Edit:/ }).click();
@@ -118,7 +119,7 @@ test("phone navigation filters reviews, returns from evidence, and preserves req
   await unclear.click();
   await expect(unclear).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("region", { name: "Confirmed by the client" })).toHaveCount(0);
-  const evidence = page.getByRole("button", { name: /WhatsApp.*Online booking baad mein/ });
+  const evidence = page.getByRole("button", { name: /Pasted request.*Online booking baad mein/ });
   await evidence.click();
   await expect(page.locator("mark")).toBeVisible();
   await page.getByRole("button", { name: "Back to review item" }).click();
@@ -146,7 +147,11 @@ test("mobile menu reaches the guide and a case loads without overwriting an exis
   await expect(menu).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("heading", { name: "Examples you can try" })).toBeInViewport();
   const picker = page.getByRole("group", { name: "Choose an example" });
-  await picker.getByRole("button", { name: "Tuition centre" }).click();
+  const preview = page.getByLabel("Example request preview");
+  for (const name of ["Pilates studio", "Photography gallery", "Tuition centre"]) {
+    await picker.getByRole("button", { name, exact: true }).click();
+    await expect(preview).not.toContainText(/\b(?:WhatsApp|Phone(?: notes)?|Email):/i);
+  }
   await expect(page.getByRole("heading", { name: "An admissions page with two launch dates" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Product Brief", exact: true })).toBeVisible();
   await expect(page.getByLabel("Product Brief preview")).toContainText("Add a contact form.");
@@ -156,6 +161,7 @@ test("mobile menu reaches the guide and a case loads without overwriting an exis
   const input = page.getByLabel("Paste a client request");
   await expect(input).toBeFocused();
   await expect(input).toHaveValue(/Launch by 15 March[\s\S]+Launch by 18 March/);
+  await expect(input).toHaveValue(/^Please build a landing page/);
   await page.getByRole("button", { name: "Load example", exact: true }).click();
   await page.getByRole("button", { name: "Keep my text" }).click();
   await expect(input).toHaveValue(/Launch by 15 March/);

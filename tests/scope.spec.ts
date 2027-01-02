@@ -61,7 +61,7 @@ test("review the request and reply, approve, reopen the download, compare twice,
   const path = await download.path();
   expect(path).toBeTruthy();
   const versionOneFile = JSON.parse(await readFile(path!, "utf8"));
-  expect(JSON.stringify(versionOneFile)).not.toContain("Owner mentioned launching before the opening");
+  expect(JSON.stringify(versionOneFile)).not.toContain("We’d like to launch before the opening.");
   expect(JSON.stringify(versionOneFile)).toContain("Launch by 20 February.");
 
   const freshContext = await browser.newContext({ viewport: { width: 390, height: 844 } });

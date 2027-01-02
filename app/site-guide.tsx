@@ -10,7 +10,7 @@ const examples = [
     id: "studio",
     name: "Pilates studio",
     title: "A website for a new Pilates studio",
-    description: "The owner sends a WhatsApp request, mentions a deadline on a call, and sets a budget by email. The freelancer needs to know whether the quote covers trial enquiries or a booking system.",
+    description: "The owner wants a starter website for a new studio. The freelancer needs to confirm whether the quote covers trial enquiries or a booking system.",
     request: exampleRequest,
   },
   {
@@ -18,14 +18,14 @@ const examples = [
     name: "Photography gallery",
     title: "A gallery for a wedding photographer",
     description: "The photographer wants to show their work before wedding season. Client logins come up in the same conversation and could change the estimate.",
-    request: "WhatsApp:\nI need a website with a photo gallery. Pages: Gallery, About and Contact. Maybe add login later.\n\nPhone notes:\nThe photographer wants to launch before wedding season.\n\nEmail:\nI’ll send the photos. Please keep it within ₹25,000.",
+    request: "I need a website with a photo gallery. The pages are Gallery, About and Contact. Maybe add login later.\n\nI’d like to launch before wedding season. I’ll send the photos. Please keep it within ₹25,000.",
   },
   {
     id: "tuition",
     name: "Tuition centre",
     title: "An admissions page with two launch dates",
-    description: "A tuition centre sends a clear feature list in its first email. A later email gives a different launch date. The freelancer needs one date to plan around.",
-    request: "Email:\nPlease build a landing page with a contact form. Launch by 15 March.\n\nEmail:\nLaunch by 18 March. I’ll send the course descriptions.",
+    description: "A tuition centre asks for an admissions page and gives two different launch dates. The freelancer needs to confirm which date to plan around.",
+    request: "Please build a landing page with a contact form. Launch by 15 March.\n\nLaunch by 18 March. I’ll send the course descriptions.",
   },
 ] satisfies Array<ProjectExample & {
   id: string;
@@ -34,8 +34,8 @@ const examples = [
 }>;
 
 export const studioExample: ProjectExample = examples[0];
-const studioSources = getSources(exampleRequest);
-const studioReview = localReview(studioSources).items;
+const studioMessage = exampleRequest.split("\n\n", 1)[0];
+const studioReview = localReview(getSources(exampleRequest)).items;
 const studioChecklist = deliverableChecklist(studioReview);
 const studioQuestions = quoteQuestions(studioReview);
 
@@ -53,8 +53,8 @@ export function SiteOverview({ onLoad, busy }: { onLoad: (example: ProjectExampl
       <figure className="review-graphic" aria-labelledby="graphic-caption">
         <figcaption id="graphic-caption">What you get <small>Studio example</small></figcaption>
         <div className="graphic-input">
-          <span className="graphic-label">Input · WhatsApp</span>
-          <blockquote>{studioSources[0].text}</blockquote>
+          <span className="graphic-label">Client message</span>
+          <blockquote>{studioMessage}</blockquote>
         </div>
         <div className="graphic-connector" aria-hidden="true" />
         <div className="graphic-results">
@@ -88,7 +88,7 @@ export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) 
         <ol className="guide-steps">
           <li>
             <h3>Paste the input</h3>
-            <p>Paste one request or combine chat, email and written call notes in the same box. Use headings such as <strong>WhatsApp:</strong>, <strong>Phone notes:</strong> and <strong>Email:</strong> to identify each source. The request can have up to {MAX_REQUEST_LENGTH.toLocaleString("en-IN")} characters.</p>
+            <p>Paste the client’s words as they wrote them. If you include your own call notes, put them under a <strong>Phone notes:</strong> heading so BriefReady can flag them for confirmation. You can paste up to {MAX_REQUEST_LENGTH.toLocaleString("en-IN")} characters.</p>
           </li>
           <li>
             <h3>Check the review</h3>

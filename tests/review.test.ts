@@ -13,7 +13,7 @@ import {
   type Suggestion,
 } from "../lib/review.ts";
 
-test("the studio request separates features, budget, call notes, and tentative booking", () => {
+test("the unlabelled studio request separates confirmed details from tentative wording", () => {
   const review = localReview(getSources(exampleRequest));
   assert.equal(review.method, "local");
   assert.ok(review.items.some((item) => item.status === "confirmed" && item.summary === "A way to enquire about a trial"));
@@ -21,7 +21,8 @@ test("the studio request separates features, budget, call notes, and tentative b
   assert.ok(review.items.some((item) => item.status === "unclear" && /booking/i.test(item.summary)));
   assert.ok(review.items.some((item) => item.status === "missing" && /copy/i.test(item.summary)));
   assert.ok(review.items.some((item) => item.status === "missing" && item.category === "approval"));
-  assert.ok(review.items.filter((item) => item.evidence?.sourceId === "source-2").every((item) => item.status === "unclear"));
+  assert.ok(review.items.some((item) => item.category === "date" && item.status === "unclear" && item.evidence?.quote === "We’d like to launch before the opening."));
+  assert.ok(review.items.some((item) => item.category === "content" && item.status === "unclear" && item.evidence?.quote === "I may send photos next week."));
   assert.doesNotMatch(createBrief(review.items).split("Confirmed details")[0], /booking/i);
   assert.equal(createQuestions(review.items).match(/^\d+\./gm)?.length, 3);
 });
