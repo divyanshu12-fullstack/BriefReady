@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createBrief, createQuestions, deliverableChecklist, exampleRequest, getSources, localReview, MAX_REQUEST_LENGTH, quoteQuestions } from "../lib/review";
+import { briefSections, createQuestions, deliverableChecklist, exampleRequest, getSources, localReview, MAX_REQUEST_LENGTH, quoteQuestions } from "../lib/review";
 
 export type ProjectExample = { name: string; request: string };
 
@@ -10,21 +10,21 @@ const examples = [
     id: "studio",
     name: "Pilates studio",
     title: "A website for a new Pilates studio",
-    description: "The owner wants a starter website for a new studio. The freelancer needs to confirm whether the quote covers trial enquiries or a booking system.",
+    description: "The owner asks for trial enquiries. Does the quote include online booking?",
     request: exampleRequest,
   },
   {
     id: "photography",
     name: "Photography gallery",
     title: "A gallery for a wedding photographer",
-    description: "The photographer wants to show their work before wedding season. Client logins come up in the same conversation and could change the estimate.",
+    description: "The photographer wants a gallery before wedding season. Client logins may come later.",
     request: "I need a website with a photo gallery. The pages are Gallery, About and Contact. Maybe add login later.\n\nI’d like to launch before wedding season. I’ll send the photos. Please keep it within ₹25,000.",
   },
   {
     id: "tuition",
     name: "Tuition centre",
     title: "An admissions page with two launch dates",
-    description: "A tuition centre asks for an admissions page and gives two different launch dates. The freelancer needs to confirm which date to plan around.",
+    description: "The client will send the course descriptions. The freelancer still needs one agreed launch date.",
     request: "Please build a landing page with a contact form. Launch by 15 March.\n\nLaunch by 18 March. I’ll send the course descriptions.",
   },
 ] satisfies Array<ProjectExample & {
@@ -104,9 +104,9 @@ export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) 
       <section id="examples" className="guide-section" aria-labelledby="examples-title" tabIndex={-1}>
         <div className="guide-heading">
           <h2 id="examples-title">Examples you can try</h2>
-          <p>See how a client’s message becomes a brief and a reply you can send. Select <strong>Use this example</strong> to load its message into the workspace.</p>
+          <p>Compare the client’s message with a draft brief and questions to ask before quoting.</p>
         </div>
-        <div className="example-picker" role="group" aria-label="Choose an example">
+        <div className="example-picker example-cases" role="group" aria-label="Choose an example">
           {examples.map((item, index) => (
             <button key={item.id} className="filter-button" type="button" aria-pressed={index === exampleIndex} aria-controls="example-details" onClick={() => {
               setExampleIndex(index);
@@ -130,16 +130,25 @@ export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) 
               <pre className="original example-request" tabIndex={0} aria-label="Example request preview">{example.request}</pre>
             </div>
             <div>
-              <div>
-                <h4>What you can send back</h4>
+              <h4>BriefReady output</h4>
+              <div className="example-output">
                 <div className="example-picker" role="group" aria-label="Example output">
-                  <button type="button" className="filter-button" aria-pressed={exampleOutput === "brief"} onClick={() => setExampleOutput("brief")}>Product Brief</button>
-                  <button type="button" className="filter-button" aria-pressed={exampleOutput === "questions"} onClick={() => setExampleOutput("questions")}>Client questions</button>
+                  <button type="button" className="filter-button" aria-pressed={exampleOutput === "brief"} aria-controls="example-preview" onClick={() => setExampleOutput("brief")}>Product Brief</button>
+                  <button type="button" className="filter-button" aria-pressed={exampleOutput === "questions"} aria-controls="example-preview" onClick={() => setExampleOutput("questions")}>Client questions</button>
+                </div>
+                <div key={`${example.id}-${exampleOutput}`} id="example-preview" className="brief-preview" role="region" tabIndex={0} aria-label={exampleOutput === "brief" ? "Product Brief preview" : "Client questions preview"}>
+                  {exampleOutput === "brief"
+                    ? briefSections(sampleReview).map(({ title, entries, whenEmpty, checklist }) => (
+                      <div className="brief-section" key={title}>
+                        <h5>{title}</h5>
+                        {entries.length
+                          ? <ul className={checklist ? "brief-checklist" : undefined}>{entries.map((entry) => <li key={entry}>{entry}</li>)}</ul>
+                          : <p>{whenEmpty}</p>}
+                      </div>
+                    ))
+                    : <p className="brief-edited-text">{createQuestions(sampleReview)}</p>}
                 </div>
               </div>
-              <pre className="original example-output" tabIndex={0} aria-label={exampleOutput === "brief" ? "Product Brief preview" : "Client questions preview"}>
-                {exampleOutput === "brief" ? createBrief(sampleReview) : createQuestions(sampleReview)}
-              </pre>
             </div>
           </div>
         </article>
