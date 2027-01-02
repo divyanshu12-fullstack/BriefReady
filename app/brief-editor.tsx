@@ -253,7 +253,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
             </nav>
           )}
 
-          <div className="workbench">
+          <div className="workbench" data-has-review={Boolean(review)}>
             <section className="panel request-panel" aria-labelledby="request-title">
               <div className="panel-heading">
                 <h2 id="request-title">{editingRequest ? "Project request" : "Original request"}</h2>
@@ -293,11 +293,17 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                       <span><strong>Use AI review</strong><small>Sends this request through OpenRouter. Remove contact details and credentials before sending.</small></span>
                     </label>
                   )}
-                  <div className="actions">
-                    <button type="submit" className="primary" disabled={pending}>{pending ? "Reviewing…" : review ? "Review updated request" : "Review request"}</button>
-                    <button type="button" className="quiet" disabled={pending} onClick={startManualReview}>Review manually</button>
-                    {review && <button type="button" className="quiet" disabled={pending} onClick={cancelRequestEdit}>Cancel edit</button>}
+                  <div className="request-actions">
+                    <div>
+                      <button type="submit" className="primary" aria-describedby="automatic-review-help" disabled={pending}>{pending ? "Reviewing…" : review ? "Review updated request" : "Review request"}</button>
+                      <p className="field-help" id="automatic-review-help">Draft a review automatically.</p>
+                    </div>
+                    <div>
+                      <button type="button" className="quiet" aria-describedby="manual-review-help" disabled={pending} onClick={startManualReview}>Review manually</button>
+                      <p className="field-help" id="manual-review-help">Add the findings yourself.</p>
+                    </div>
                   </div>
+                  {review && <button type="button" className="quiet" disabled={pending} onClick={cancelRequestEdit}>Cancel edit</button>}
                   {review && <p className="field-help">Reviewing the updated request replaces the current review and draft.</p>}
                 </form>
               ) : (

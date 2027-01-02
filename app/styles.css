@@ -154,7 +154,7 @@ h3 { font: 650 25px/1.2 var(--display); letter-spacing: -.03em; }
 .example-grid h4 { margin: 0 0 6px; font-size: 14px; }
 .example-request { max-height: none; min-height: auto; background: var(--field); border-color: var(--line); }
 .example-output { max-height: 315px; overflow: auto; background: var(--question-tint); border-color: var(--line); }
-.example-output:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.example-grid pre:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .use-cases { padding: 23px; border: 1px solid var(--dark-panel); border-radius: 13px; background: var(--dark-panel); color: var(--surface); }
 .use-cases .guide-heading p { color: var(--dark-text); }
 .use-cases .primary { background: var(--highlight); color: var(--ink); }
@@ -219,6 +219,9 @@ textarea[aria-invalid="true"] { border-color: #a13c32; }
 .field-count { margin-top: 6px; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .actions { display: flex; align-items: center; gap: 7px 10px; flex-wrap: wrap; margin-top: 13px; }
 .actions + .field-help { margin: 8px 0 0; }
+.request-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-top: 13px; }
+.request-actions .quiet { border-color: var(--line); }
+.request-actions .field-help { margin: 5px 0 0; }
 .primary, .quiet { border: 1px solid transparent; border-radius: 7px; min-height: 40px; padding: 8px 12px; font-size: 13px; font-weight: 700; }
 .primary { color: white; background: var(--accent); }
 .primary:hover:not(:disabled) { background: var(--accent-hover); }
@@ -362,6 +365,14 @@ mark { background: var(--highlight); color: var(--ink); border-radius: 2px; }
 .finding-changed { background: #f6e8e5; color: #813c37; }
 .finding-addition, .finding-check { background: #fbf0d9; color: #734813; }
 
+@media (min-width: 761px) {
+  .example-grid { row-gap: 0; }
+  .example-grid > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+  .example-grid :is(.example-request, .example-output) { height: 315px; overflow: auto; }
+  .workbench[data-has-review="false"] { align-items: stretch; }
+  .workbench[data-has-review="false"] .review-panel { display: flex; flex-direction: column; }
+  .workbench[data-has-review="false"] .empty { flex: 1; }
+}
 @media (min-width: 890px) {
   .request-panel { position: sticky; top: calc(var(--site-bar-height) + 16px); }
   .workflow-nav + .workbench .request-panel { top: var(--workflow-offset); }

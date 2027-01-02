@@ -18,6 +18,8 @@ test("the floating workspace link lands below the guide and stays out of the edi
   await expect(page.getByRole("heading", { name: "Project workspace" })).toBeInViewport();
   await expect(jump).toBeHidden();
   await expect(page.getByLabel("Paste a client request")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review request", exact: true })).toHaveAccessibleDescription("Draft a review automatically.");
+  await expect(page.getByRole("button", { name: "Review manually", exact: true })).toHaveAccessibleDescription("Add the findings yourself.");
   await page.getByRole("link", { name: "BriefReady", exact: true }).click();
   await expect(jump).toBeVisible();
 });
@@ -146,7 +148,8 @@ test("mobile menu reaches the guide and a case loads without overwriting an exis
   const picker = page.getByRole("group", { name: "Choose an example" });
   await picker.getByRole("button", { name: "Tuition centre" }).click();
   await expect(page.getByRole("heading", { name: "An admissions page with two launch dates" })).toBeVisible();
-  await expect(page.getByLabel("Generated brief preview")).toContainText("Add a contact form.");
+  await expect(page.getByRole("button", { name: "Product Brief", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Product Brief preview")).toContainText("Add a contact form.");
   await page.getByRole("group", { name: "Example output" }).getByRole("button", { name: "Client questions" }).click();
   await expect(page.getByLabel("Client questions preview")).toContainText("15 March or 18 March");
   await page.getByRole("button", { name: "Use this example" }).click();

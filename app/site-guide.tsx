@@ -127,15 +127,17 @@ export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) 
           <div className="example-grid">
             <div>
               <h4>What goes in</h4>
-              <pre className="original example-request">{example.request}</pre>
+              <pre className="original example-request" tabIndex={0} aria-label="Example request preview">{example.request}</pre>
             </div>
             <div>
-              <h4>What BriefReady produces</h4>
-              <div className="example-picker" role="group" aria-label="Example output">
-                <button type="button" className="filter-button" aria-pressed={exampleOutput === "brief"} onClick={() => setExampleOutput("brief")}>Generated brief</button>
-                <button type="button" className="filter-button" aria-pressed={exampleOutput === "questions"} onClick={() => setExampleOutput("questions")}>Client questions</button>
+              <div>
+                <h4>What BriefReady produces</h4>
+                <div className="example-picker" role="group" aria-label="Example output">
+                  <button type="button" className="filter-button" aria-pressed={exampleOutput === "brief"} onClick={() => setExampleOutput("brief")}>Product Brief</button>
+                  <button type="button" className="filter-button" aria-pressed={exampleOutput === "questions"} onClick={() => setExampleOutput("questions")}>Client questions</button>
+                </div>
               </div>
-              <pre className="original example-output" tabIndex={0} aria-label={exampleOutput === "brief" ? "Generated brief preview" : "Client questions preview"}>
+              <pre className="original example-output" tabIndex={0} aria-label={exampleOutput === "brief" ? "Product Brief preview" : "Client questions preview"}>
                 {exampleOutput === "brief" ? createBrief(sampleReview) : createQuestions(sampleReview)}
               </pre>
             </div>
