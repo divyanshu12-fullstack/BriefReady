@@ -279,8 +279,9 @@ textarea[aria-invalid="true"] { border-color: #a13c32; }
 .confirmed { background: #dcebd8; color: #235334; }
 .unclear { background: #fbe7b9; color: #66400f; }
 .missing { background: #f6dbda; color: #803732; }
-.method, .category { color: var(--muted); font-size: 12px; }
-.method { text-align: right; }
+.category { color: var(--muted); font-size: 12px; }
+.finding-category { padding: 3px 8px; border-radius: 5px; background: var(--accent-tint); color: var(--accent-hover); font-size: 12px; font-weight: 700; }
+.review-notice { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; background: var(--accent-tint); font-size: 13px; }
 .original {
   margin: 0;
   padding: 15px;
@@ -324,6 +325,19 @@ mark { background: var(--highlight); color: var(--ink); border-radius: 2px; }
 .item-editor label :is(textarea, input, select) { display: block; margin-top: 3px; font-weight: 400; }
 .editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .output-panel textarea { min-height: 190px; }
+.brief-preview { max-height: 236px; overflow: auto; overflow-wrap: anywhere; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-size: 14px; }
+.brief-preview:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.brief-section + .brief-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.brief-section h3 { font-size: 16px; margin-bottom: 4px; }
+.brief-section ul { margin: 0; padding-left: 1.25em; }
+.brief-section .brief-checklist { list-style: none; padding: 0; }
+.brief-checklist li { display: flex; align-items: baseline; gap: 7px; }
+.brief-checklist li::before { content: ""; width: 9px; height: 9px; border: 1px solid var(--control-line); border-radius: 2px; flex: 0 0 auto; }
+.brief-edited-text { white-space: pre-wrap; }
+.brief-edit { margin-bottom: 8px; }
+.brief-edit summary { width: fit-content; padding: 4px 0; cursor: pointer; color: var(--accent-hover); font-size: 13px; font-weight: 700; }
+.brief-edit textarea { margin-top: 6px; }
+.output-panel:has(.brief-edit[open]) .brief-preview { display: none; }
 .output-panel .panel-heading { align-items: flex-start; flex-wrap: nowrap; }
 .output-panel h2 { min-width: 0; }
 .copy-action { flex-shrink: 0; }
@@ -420,6 +434,7 @@ mark { background: var(--highlight); color: var(--ink); border-radius: 2px; }
   .workflow-nav { width: 100%; top: var(--site-bar-height); }
   .workflow-nav a { flex: 1; min-height: 40px; text-align: center; padding-inline: 5px; }
   .review-filters button, .primary, .quiet, .item .edit-item, .evidence { min-height: 44px; }
+  .brief-edit summary { min-height: 44px; padding-block: 10px; }
   .filter-button { padding-inline: 7px; }
   textarea, select, input:not([type="checkbox"]) { font-size: 16px; }
   .evidence { align-items: center; justify-content: flex-start; padding: 5px 0; }

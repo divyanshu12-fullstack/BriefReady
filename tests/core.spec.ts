@@ -18,8 +18,8 @@ test("the floating workspace link lands below the guide and stays out of the edi
   await expect(page.getByRole("heading", { name: "Project workspace" })).toBeInViewport();
   await expect(jump).toBeHidden();
   await expect(page.getByLabel("Paste a client request")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Review request", exact: true })).toHaveAccessibleDescription("Draft a review automatically.");
-  await expect(page.getByRole("button", { name: "Review manually", exact: true })).toHaveAccessibleDescription("Add the findings yourself.");
+  await expect(page.getByRole("button", { name: "Review request", exact: true })).toHaveAccessibleDescription("Find details and draft questions.");
+  await expect(page.getByRole("button", { name: "Review manually", exact: true })).toHaveAccessibleDescription("Choose the details yourself.");
   await page.getByRole("link", { name: "BriefReady", exact: true }).click();
   await expect(jump).toBeVisible();
 });
@@ -33,10 +33,11 @@ test("review the studio example, highlight evidence, edit, and copy both outputs
   await page.getByRole("button", { name: "Review request", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Original request" })).toBeVisible();
   const review = page.getByRole("region", { name: "Request review", exact: true });
+  await expect(review.getByText("Local review", { exact: true })).toHaveCount(0);
   const confirmed = review.getByRole("region", { name: "Confirmed by the client" });
   const unclear = review.getByRole("region", { name: "Needs clarification" });
   const missing = review.getByRole("region", { name: "Missing from the request" });
-  await expect(confirmed.getByText("Client budget ceiling: ₹18,000.", { exact: true })).toBeVisible();
+  await expect(confirmed.getByText("Maximum budget: ₹18,000.", { exact: true })).toBeVisible();
   await expect(confirmed.getByText("Please keep it within ₹18,000.", { exact: true })).toBeVisible();
   await expect(confirmed.getByText(/online booking/i)).toHaveCount(0);
   await expect(unclear.getByText(/Online booking baad mein dekhte hain/)).toBeVisible();
@@ -49,13 +50,21 @@ test("review the studio example, highlight evidence, edit, and copy both outputs
   await expect.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(await questions.inputValue());
   await page.getByRole("button", { name: /Pasted request.*Location aur trial enquiry/ }).first().click();
   await expect(page.locator("mark")).toContainText("Location aur trial enquiry");
-  const budget = page.getByRole("article").filter({ hasText: "Client budget ceiling: ₹18,000." });
+  const budget = page.getByRole("article").filter({ hasText: "Maximum budget: ₹18,000." });
+  await expect(budget.locator(".finding-category")).toHaveText("Budget");
   await budget.getByRole("button", { name: /^Edit:/ }).click();
   await budget.getByLabel("Requirement or open decision").fill("Budget is capped at ₹18,000.");
   await budget.getByRole("button", { name: "Save item" }).click();
-  const brief = page.getByRole("textbox", { name: "Draft brief", exact: true });
+  const draftPanel = page.getByRole("region", { name: "Draft brief", exact: true });
+  const preview = draftPanel.getByRole("region", { name: "Draft brief preview" });
+  await expect(preview.getByRole("heading", { name: "Work to deliver" })).toBeVisible();
+  await expect(preview).toContainText("Budget is capped at ₹18,000.");
+  await draftPanel.getByRole("button", { name: "Copy brief", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Budget is capped at ₹18,000.");
+  await draftPanel.getByText("Edit brief text", { exact: true }).click();
+  const brief = draftPanel.getByRole("textbox", { name: "Draft brief", exact: true });
   await expect(brief).toHaveValue(/Budget is capped at ₹18,000/);
-  await expect(brief).toHaveValue(/Client responsibilities\n- Client will send the logo/);
+  await expect(brief).toHaveValue(/What the client will provide\n- Client will send the logo/);
   await brief.fill("My edited project brief");
   await page.getByRole("button", { name: "Copy brief", exact: true }).click();
   await expect(page.getByRole("region", { name: "Draft brief", exact: true }).getByText("Copied.", { exact: true })).toBeVisible();
@@ -81,7 +90,7 @@ test("validate a bad paste and run a second review in the same session at phone 
   await page.getByRole("button", { name: "Edit request", exact: true }).click();
   await page.getByLabel("Paste a client request").fill("Email: I need a landing page with a contact form.");
   await page.getByRole("button", { name: "Review updated request" }).click();
-  await expect(page.getByRole("textbox", { name: "Draft brief", exact: true })).toHaveValue(/\[ \] Build the landing page/);
+  await expect(page.getByRole("region", { name: "Draft brief preview" })).toContainText("Build the landing page.");
   await expect(page.getByRole("region", { name: "Missing from the request" }).getByText("Budget range or spending limit")).toBeVisible();
   await expect(page.getByRole("region", { name: "Original request" }).locator("pre")).not.toContainText("studio");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
@@ -103,7 +112,7 @@ test("manual confirmation requires an exact source excerpt", async ({ page }) =>
   await expect(editor.getByRole("alert")).toContainText("Paste an exact excerpt");
   await editor.getByLabel("Exact excerpt").fill("include a resources page");
   await editor.getByRole("button", { name: "Save item" }).click();
-  await expect(page.getByRole("textbox", { name: "Draft brief", exact: true })).toHaveValue(/\[ \] Build a resources page/);
+  await expect(page.getByRole("region", { name: "Draft brief preview" })).toContainText("Build a resources page.");
 });
 
 test("phone navigation filters reviews, returns from evidence, and preserves request edits", async ({ page }) => {
@@ -182,7 +191,7 @@ test("the review endpoint keeps working when AI is unavailable and rejects inval
     data: { text: "I need a website with a contact form.", useAI: true },
   });
   expect(fallback.ok()).toBeTruthy();
-  await expect(fallback.json()).resolves.toMatchObject({ method: "local", notice: "AI review is unavailable. Continue with the local review." });
+  await expect(fallback.json()).resolves.toMatchObject({ method: "local", notice: expect.stringContaining("AI review needs an OpenRouter API key.") });
   const invalid = await request.post("/api/review", { data: { text: " ", useAI: true } });
   expect(invalid.status()).toBe(400);
 });

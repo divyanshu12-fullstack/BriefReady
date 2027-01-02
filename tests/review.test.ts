@@ -17,13 +17,13 @@ test("the unlabelled studio request separates confirmed details from tentative w
   const review = localReview(getSources(exampleRequest));
   assert.equal(review.method, "local");
   assert.ok(review.items.some((item) => item.status === "confirmed" && item.summary === "A way to enquire about a trial"));
-  assert.ok(review.items.some((item) => item.status === "confirmed" && item.summary === "Client budget ceiling: ₹18,000."));
+  assert.ok(review.items.some((item) => item.status === "confirmed" && item.summary === "Maximum budget: ₹18,000."));
   assert.ok(review.items.some((item) => item.status === "unclear" && /booking/i.test(item.summary)));
   assert.ok(review.items.some((item) => item.status === "missing" && /copy/i.test(item.summary)));
   assert.ok(review.items.some((item) => item.status === "missing" && item.category === "approval"));
   assert.ok(review.items.some((item) => item.category === "date" && item.status === "unclear" && item.evidence?.quote === "We’d like to launch before the opening."));
   assert.ok(review.items.some((item) => item.category === "content" && item.status === "unclear" && item.evidence?.quote === "I may send photos next week."));
-  assert.doesNotMatch(createBrief(review.items).split("Confirmed details")[0], /booking/i);
+  assert.doesNotMatch(createBrief(review.items).split("Still to agree")[0], /booking/i);
   assert.equal(createQuestions(review.items).match(/^\d+\./gm)?.length, 3);
 });
 
@@ -33,9 +33,9 @@ test("the studio outputs a task checklist and specific decisions before quoting"
   assert.match(brief, /\[ \] Build the studio website\./);
   assert.match(brief, /\[ \] Show the location\./);
   assert.match(brief, /\[ \] Provide a way to enquire about a trial\./);
-  assert.match(brief, /Client responsibilities\n- Client will send the logo\./);
-  assert.match(brief, /Budget and timing\n- Client budget ceiling: ₹18,000\./);
-  assert.match(brief, /Needs clarification\n[\s\S]*Online booking[\s\S]*Missing from the request\n[\s\S]*Who supplies the website copy/);
+  assert.match(brief, /What the client will provide\n- Client will send the logo\./);
+  assert.match(brief, /Budget and dates\n- Maximum budget: ₹18,000\./);
+  assert.match(brief, /Still to agree\n[\s\S]*Online booking[\s\S]*Details still missing\n[\s\S]*Who supplies the website copy/);
   const questions = quoteQuestions(items);
   assert.match(questions[1].text, /WhatsApp or a form.*online booking/);
   assert.match(questions[2].text, /launch date.*copy and photos/);
@@ -54,7 +54,7 @@ test("local review keeps explicit page names and separates work from a same-sent
   const brief = createBrief(items);
   assert.match(brief, /\[ \] Add a contact form\./);
   assert.match(brief, /\[ \] Include these pages: Home, About and Contact\./);
-  assert.match(brief, /Explicit exclusions\n- Online booking/);
+  assert.match(brief, /Work left out\n- Online booking/);
   assert.doesNotMatch(brief, /\[ \].*booking/i);
   assert.match(brief, /Rs\. 26,000/);
   assert.match(createQuestions(items), /Where should contact form submissions go/);
@@ -107,7 +107,7 @@ test("explicit exclusions stay outside the checklist", () => {
   assert.ok(review.items.some((item) => item.status === "confirmed" && item.kind === "exclusion"));
   const brief = createBrief(review.items);
   assert.match(brief, /\[ \] Build the landing page/);
-  assert.match(brief, /Explicit exclusions\n- User sign-in/);
+  assert.match(brief, /Work left out\n- User sign-in/);
   assert.doesNotMatch(brief, /\[ \] User sign-in/);
 });
 

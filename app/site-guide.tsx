@@ -44,7 +44,7 @@ export function SiteOverview({ onLoad, busy }: { onLoad: (example: ProjectExampl
     <section id="overview" className="site-overview" aria-labelledby="overview-title" tabIndex={-1}>
       <div className="overview-copy">
         <h1 id="overview-title">Turn client messages into <em>a clear brief.</em></h1>
-        <p>Paste a WhatsApp message, email, or written call note. BriefReady gives you a checklist of the work the client asked for, a record of budget and responsibilities, and questions to send before you quote.</p>
+        <p>Paste a WhatsApp message, email, or call note. See what the client asked for, send questions about what’s missing, and share a draft of the work your quote will cover.</p>
         <div className="actions overview-actions">
           <a className="primary guide-link" href="#workspace">Start a brief</a>
           <button className="quiet" type="button" disabled={busy} onClick={() => onLoad(studioExample)}>Try the studio example</button>
@@ -59,7 +59,7 @@ export function SiteOverview({ onLoad, busy }: { onLoad: (example: ProjectExampl
         <div className="graphic-connector" aria-hidden="true" />
         <div className="graphic-results">
           <div className="graphic-output graphic-tasks">
-            <span className="graphic-label">Deliverables checklist</span>
+            <span className="graphic-label">Work the client asked for</span>
             <ul className="graphic-checklist">{studioChecklist.map((task) => <li key={task}>{task}</li>)}</ul>
           </div>
           <div className="graphic-output graphic-question">
@@ -83,20 +83,20 @@ export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) 
       <section id="how-it-works" className="guide-section" aria-labelledby="how-title" tabIndex={-1}>
         <div className="guide-heading">
           <h2 id="how-title">How BriefReady works</h2>
-          <p>Before quoting, use the draft to check what you can promise and the client reply to settle open decisions. After written approval, save the agreed scope as a file you can reopen when a new request comes in.</p>
+          <p>Use BriefReady before you price a project. Check the request, ask what you still need to know, then share the draft brief so you and the client agree on the work.</p>
         </div>
         <ol className="guide-steps">
           <li>
-            <h3>Paste the input</h3>
+            <h3>Paste the client’s request</h3>
             <p>Paste the client’s words as they wrote them. If you include your own call notes, put them under a <strong>Phone notes:</strong> heading so BriefReady can flag them for confirmation. You can paste up to {MAX_REQUEST_LENGTH.toLocaleString("en-IN")} characters.</p>
           </li>
           <li>
-            <h3>Check the review</h3>
-            <p><strong>Confirmed</strong> means the client stated it. <strong>Unclear</strong> means the wording needs a decision. <strong>Missing</strong> means the detail is absent. Click a quote to see it in context, then edit the review if needed.</p>
+            <h3>Check what’s clear</h3>
+            <p><strong>Confirmed</strong> means the client said it directly. <strong>Unclear</strong> means they mentioned it but left a decision open. <strong>Missing</strong> shows details we couldn’t find. Click a quote to check the original wording.</p>
           </li>
           <li>
-            <h3>Copy the brief and client reply</h3>
-            <p>The brief lists deliverables, client responsibilities, budget, timing, and exclusions. The separate reply gives you up to three questions to send. You can edit either before copying.</p>
+            <h3>Send questions, then share the brief</h3>
+            <p>Use <strong>Copy questions</strong> to ask for details before quoting. Use <strong>Copy brief</strong> to share the list of work, budget, and dates the quote will cover.</p>
           </li>
         </ol>
       </section>
@@ -104,7 +104,7 @@ export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) 
       <section id="examples" className="guide-section" aria-labelledby="examples-title" tabIndex={-1}>
         <div className="guide-heading">
           <h2 id="examples-title">Examples you can try</h2>
-          <p>These fictional requests show three common ways a project can start. Load one into the workspace and review it yourself.</p>
+          <p>See how a client’s message becomes a brief and a reply you can send. Select <strong>Use this example</strong> to load its message into the workspace.</p>
         </div>
         <div className="example-picker" role="group" aria-label="Choose an example">
           {examples.map((item, index) => (
@@ -126,12 +126,12 @@ export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) 
           </div>
           <div className="example-grid">
             <div>
-              <h4>What goes in</h4>
+              <h4>Client’s message</h4>
               <pre className="original example-request" tabIndex={0} aria-label="Example request preview">{example.request}</pre>
             </div>
             <div>
               <div>
-                <h4>What BriefReady produces</h4>
+                <h4>What you can send back</h4>
                 <div className="example-picker" role="group" aria-label="Example output">
                   <button type="button" className="filter-button" aria-pressed={exampleOutput === "brief"} onClick={() => setExampleOutput("brief")}>Product Brief</button>
                   <button type="button" className="filter-button" aria-pressed={exampleOutput === "questions"} onClick={() => setExampleOutput("questions")}>Client questions</button>
@@ -148,7 +148,7 @@ export function SiteGuide({ onLoad, busy }: { onLoad: (example: ProjectExample) 
       <section id="use-cases" className="guide-section use-cases" aria-labelledby="use-cases-title" tabIndex={-1}>
         <div className="guide-heading">
           <h2 id="use-cases-title">When to use it</h2>
-          <p>Three points in a freelance project where a clear record saves a round of guessing.</p>
+          <p>Use the same workspace to agree on the work and check what changes after approval.</p>
         </div>
         <dl className="use-case-list">
           <div><dt>Before sending a fixed-price quote</dt><dd>A shop owner asks for a “simple” website. Confirm the pages, features and deadline first so you can price the work you actually agree to deliver.</dd></div>

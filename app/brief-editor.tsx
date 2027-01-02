@@ -1,20 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ScopeWorkflow } from "./scope-workflow";
 import { SiteGuide, SiteOverview, studioExample, type ProjectExample } from "./site-guide";
 import { SiteHeader } from "./site-header";
 import { appendReply } from "../lib/scope";
 import {
   addMissingItems,
+  briefSections,
   categories,
-  createBrief,
   createQuestions,
   findEvidence,
+  formatBrief,
   getSources,
   localReview,
   MAX_REQUEST_LENGTH,
   requestError,
+  type BriefSection,
   type Category,
   type Evidence,
   type ItemKind,
@@ -33,7 +35,6 @@ const reviewGroups = {
   missing: { title: "Missing from the request", empty: "No missing details were flagged." },
 } satisfies Record<Status, { title: string; empty: string }>;
 const reviewStatuses = Object.keys(reviewGroups) as Status[];
-const methods = { ai: "AI-assisted review", local: "Local review", manual: "Manual review" };
 const kinds: Record<ItemKind, string> = { deliverable: "Deliverable", detail: "Project detail", exclusion: "Explicit exclusion" };
 
 export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
@@ -71,6 +72,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
     status === filter || status === editingStatus || (filter === "all" && groupedItems[status].length > 0),
   );
   const questionDraft = review ? createQuestions(review.items) : "";
+  const draftSections = review ? briefSections(review.items) : [];
   const hasRequestEdits = Boolean(review && input !== original);
   const originalExpanded = showOriginal || Boolean(highlight);
 
@@ -136,7 +138,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
       if (!response.ok) throw new Error("Review failed");
       openReview(input, await response.json() as Review);
     } catch {
-      openReview(input, localReview(getSources(input), "AI review did not finish. Continue with the local review."));
+      openReview(input, localReview(getSources(input), "BriefReady couldn’t reach the AI review service. Try AI again in a moment."));
     } finally {
       setPending(false);
     }
@@ -312,11 +314,11 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                   <div className="request-actions">
                     <div>
                       <button type="submit" className="primary" aria-describedby="automatic-review-help" disabled={pending}>{pending ? "Reviewing…" : review ? "Review updated request" : "Review request"}</button>
-                      <p className="field-help" id="automatic-review-help">Draft a review automatically.</p>
+                      <p className="field-help" id="automatic-review-help">Find details and draft questions.</p>
                     </div>
                     <div>
                       <button type="button" className="quiet" aria-describedby="manual-review-help" disabled={pending} onClick={startManualReview}>Review manually</button>
-                      <p className="field-help" id="manual-review-help">Add the findings yourself.</p>
+                      <p className="field-help" id="manual-review-help">Choose the details yourself.</p>
                     </div>
                   </div>
                   {review && <button type="button" className="quiet" disabled={pending} onClick={cancelRequestEdit}>Cancel edit</button>}
@@ -337,17 +339,20 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
             <section id="review-results" className="panel review-panel" aria-labelledby="review-title" aria-busy={pending} tabIndex={-1}>
               <div className="panel-heading">
                 <h2 id="review-title" ref={resultHeading} tabIndex={-1}>Request review</h2>
-                {review && <span className="method">{methods[review.method]}</span>}
               </div>
               {!review ? (
                 <div className="empty">
                   <div className="status-key"><span className="status confirmed">Confirmed</span><span className="status unclear">Unclear</span><span className="status missing">Missing</span></div>
                   <h3>{pending ? "Reviewing your request" : "Your review will appear here"}</h3>
-                  <p>{pending ? "You can edit the results when the review is ready." : "See what the client confirmed, what still needs an answer, and which questions to send before quoting."}</p>
+                  <p>{pending ? "We’re checking the message for work, dates and budget." : "Paste a client message and select Review request to see what you can quote for and what you still need to ask."}</p>
                 </div>
               ) : (
                 <>
-                  {review.notice && <p className="field-help">{review.notice}</p>}
+                  {review.notice
+                    ? <p className="review-notice" role="status">{review.notice}</p>
+                    : <p className="field-help">{review.method === "manual" && !groupedItems.confirmed.length
+                        ? "Select Edit on a missing detail to fill it in, or Add a review item to record something else the client asked for."
+                        : "Click a quote to see the exact words the client used. Select Edit if a finding needs a correction."}</p>}
                   <div className="review-filters" role="group" aria-label="Filter review by status">
                     {(Object.entries(filters) as [ReviewFilter, string][]).map(([value, label]) => (
                       <button key={value} type="button" className="filter-button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
@@ -362,9 +367,8 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                       {groupedItems[status].filter((item) => filter === "all" || status === filter || item.id === editingItem).map((item) => (
                         <article className="item" key={item.id}>
                           <div className="item-heading">
-                            <span className="category">
-                              {categories[item.category]}{item.kind === "exclusion" && (status === "confirmed" ? " · Explicit exclusion" : " · Proposed exclusion")}
-                            </span>
+                            <span className="finding-category">{categories[item.category]}</span>
+                            {item.kind === "exclusion" && <span className="category">{status === "confirmed" ? "Left out of the work" : "Check if this should be left out"}</span>}
                             <button type="button" className="quiet edit-item" aria-label={`Edit: ${item.summary}`} onClick={() => setEditingItem(editingItem === item.id ? null : item.id)}>Edit</button>
                           </div>
                           <p className="item-summary">{item.summary}</p>
@@ -403,14 +407,24 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                   compact
                   id="client-questions"
                   title="Questions for the client"
-                  help="Review or edit this message before you send it."
+                  help="Send these questions before you quote. Edit the message to suit your conversation."
                   label="Copy questions"
                   value={questionsOverride ?? questionDraft}
                   emptyMessage={!questionDraft && questionsOverride === null ? "No open questions were flagged for this request." : undefined}
                   onChange={setQuestionsOverride}
                   reset={questionsOverride === null ? undefined : () => setQuestionsOverride(null)}
                 />
-                <CopyEditor key={`brief-${draftSession}`} id="draft-brief" title="Draft brief" help="Confirmed work, client responsibilities, budget, timing, exclusions, and open decisions." label="Copy brief" value={briefOverride ?? createBrief(review.items)} onChange={setBriefOverride} reset={briefOverride === null ? undefined : () => setBriefOverride(null)} />
+                <CopyEditor
+                  key={`brief-${draftSession}`}
+                  id="draft-brief"
+                  title="Draft brief"
+                  help="Share this with the client to agree what your quote will cover. It shows the work, what the client will provide, and what still needs an answer."
+                  label="Copy brief"
+                  value={briefOverride ?? formatBrief(draftSections)}
+                  preview={<BriefPreview sections={draftSections} editedText={briefOverride} />}
+                  onChange={setBriefOverride}
+                  reset={briefOverride === null ? undefined : () => setBriefOverride(null)}
+                />
               </div>
             )}
           </div>
@@ -484,7 +498,24 @@ function ItemEditor({ item, sources, onSave, onCancel }: {
   );
 }
 
-function CopyEditor({ id, title, help, label, value, onChange, reset, compact = false, emptyMessage }: {
+function BriefPreview({ sections, editedText }: { sections: BriefSection[]; editedText: string | null }) {
+  return (
+    <div className="brief-preview" role="region" aria-label="Draft brief preview" tabIndex={0}>
+      {editedText === null
+        ? sections.map(({ title, entries, whenEmpty, checklist }) => (
+          <div className="brief-section" key={title}>
+            <h3>{title}</h3>
+            {entries.length
+              ? <ul className={checklist ? "brief-checklist" : undefined}>{entries.map((entry) => <li key={entry}>{entry}</li>)}</ul>
+              : <p>{whenEmpty}</p>}
+          </div>
+        ))
+        : <p className="brief-edited-text">{editedText.trim() ? editedText : "Your edited brief is empty."}</p>}
+    </div>
+  );
+}
+
+function CopyEditor({ id, title, help, label, value, onChange, reset, compact = false, emptyMessage, preview }: {
   id: string;
   title: string;
   help: string;
@@ -494,9 +525,11 @@ function CopyEditor({ id, title, help, label, value, onChange, reset, compact = 
   reset?: () => void;
   compact?: boolean;
   emptyMessage?: string;
+  preview?: ReactNode;
 }) {
   const [feedback, setFeedback] = useState<{ value: string; message: string } | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+  const editDisclosure = useRef<HTMLDetailsElement>(null);
   const Container = compact ? "aside" : "section";
 
   async function copy() {
@@ -504,11 +537,14 @@ function CopyEditor({ id, title, help, label, value, onChange, reset, compact = 
       await navigator.clipboard.writeText(value);
       setFeedback({ value, message: "Copied." });
     } catch {
+      if (editDisclosure.current) editDisclosure.current.open = true;
       field.current?.focus();
       field.current?.select();
       setFeedback({ value, message: "Text selected. Use your device’s copy command." });
     }
   }
+
+  const editField = <textarea id={id} ref={field} aria-describedby={`${id}-help`} value={value} onChange={(event) => { setFeedback(null); onChange(event.target.value); }} rows={compact ? 6 : 9} />;
 
   return (
     <Container className={compact ? "panel quote-decisions" : "panel output-panel"} aria-labelledby={`${id}-title`}>
@@ -522,11 +558,19 @@ function CopyEditor({ id, title, help, label, value, onChange, reset, compact = 
             <p className="field-help" id={`${id}-help`}>{help}</p>
             <span className="copy-message" role="status">{feedback?.value === value ? feedback.message : ""}</span>
           </div>
-          <textarea id={id} ref={field} aria-describedby={`${id}-help`} value={value} onChange={(event) => { setFeedback(null); onChange(event.target.value); }} rows={compact ? 6 : 9} />
+          {preview ? (
+            <>
+              <details ref={editDisclosure} className="brief-edit">
+                <summary>Edit brief text</summary>
+                {editField}
+              </details>
+              {preview}
+            </>
+          ) : editField}
         </>
       )}
-      {reset && <p className="field-help edited-output">Your manual edits stay here until you regenerate this text from the review.</p>}
-      {reset && <button type="button" className="quiet" onClick={() => { setFeedback(null); reset(); }}>Regenerate from review</button>}
+      {reset && <p className="field-help edited-output">Your edits are kept when you change the review. Use the button below to replace them.</p>}
+      {reset && <button type="button" className="quiet" onClick={() => { setFeedback(null); reset(); }}>Replace edits with latest draft</button>}
     </Container>
   );
 }

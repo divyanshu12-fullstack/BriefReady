@@ -42,7 +42,7 @@ test("OpenRouter receives the schema and only verified client evidence reaches t
   assert.equal(review.method, "ai");
   assert.deepEqual(review.items.filter((item: { status: string }) => item.status === "confirmed")
     .map((item: { summary: string }) => item.summary), [suggestion.summary]);
-  assert.match(review.notice, /incomplete evidence/);
+  assert.match(review.notice, /Only findings we could check against the client’s words are shown/);
 
   assert.equal(fetchStub.mock.callCount(), 1);
   const [url, options] = fetchStub.mock.calls[0].arguments;
@@ -65,6 +65,8 @@ test("a rejected or truncated OpenRouter completion falls back to local review",
   t.after(() => { delete process.env.OPENROUTER_MODEL; });
   const responses = [
     Response.json({ error: { message: "Rejected key" } }, { status: 401 }),
+    Response.json({ error: { message: "Raw billing error" } }, { status: 402 }),
+    Response.json({ error: { message: "Raw rate limit" } }, { status: 429 }),
     Response.json({
       choices: [{
         finish_reason: "length",
@@ -74,14 +76,16 @@ test("a rejected or truncated OpenRouter completion falls back to local review",
   ];
   const fetchStub = t.mock.method(globalThis, "fetch", async () => responses.shift()!);
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (const reason of [/rejected the API key/, /credit or spending limit/, /reached a request limit/, /couldn’t be turned into a review/]) {
     const response = await submitReview();
     assert.equal(response.status, 200);
     const review = await response.json();
     assert.equal(review.method, "local");
-    assert.match(review.notice, /continue with the local review/);
+    assert.match(review.notice, reason);
+    assert.match(review.notice, /BriefReady checked the message instead/);
+    assert.doesNotMatch(review.notice, /Rejected key|Raw billing error|Raw rate limit/);
   }
-  assert.equal(fetchStub.mock.callCount(), 2);
+  assert.equal(fetchStub.mock.callCount(), 4);
   for (const { arguments: [, options] } of fetchStub.mock.calls) {
     const payload = JSON.parse(options?.body as string);
     assert.equal(payload.model, "test/custom-model");

@@ -2,7 +2,7 @@ export const MAX_REQUEST_LENGTH = 8000;
 
 export const categories = {
   scope: "Project scope",
-  pages: "Pages and launch boundaries",
+  pages: "Pages and launch",
   feature: "Features",
   date: "Timing",
   content: "Responsibilities",
@@ -54,7 +54,7 @@ Please keep it within ₹18,000. I’ll send the logo.`;
 
 const gaps: Partial<Record<Category, string>> = {
   scope: "What are we building?",
-  pages: "Which pages or deliverables should I include in the first release?",
+  pages: "Which pages or features do you need for launch?",
   date: "What calendar date should I plan to deliver or launch?",
   content: "Who will provide the copy and photos, and when?",
   budget: "What budget range or spending limit should I work within?",
@@ -63,7 +63,7 @@ const gaps: Partial<Record<Category, string>> = {
 
 const gapSummaries: Partial<Record<Category, string>> = {
   scope: "The project and what it needs to achieve",
-  pages: "Which pages or deliverables are in the first release",
+  pages: "Which pages or features are needed at launch",
   date: "Target launch or delivery date",
   content: "Who supplies the content and when it will be ready",
   budget: "Budget range or spending limit",
@@ -274,7 +274,7 @@ function collectLocalSuggestions(sources: Source[]) {
       const amount = quote.match(currencyAmount)?.[0].replace(/[,.]$/, "") ?? quote.match(/\b\d+(?:\.\d+)?\s*(?:k|lakhs?)\b/i)?.[0];
       if (amount && /\b(?:budget|within|under|up to|maximum|max)\b/i.test(quote) && !isExclusion) {
         const ceiling = /\b(?:within|under|up to|maximum|max)\b/i.test(quote);
-        add("budget", "detail", ceiling ? `Client budget ceiling: ${amount}.` : `Stated client budget: ${amount}.`, "What budget should I work within?");
+        add("budget", "detail", ceiling ? `Maximum budget: ${amount}.` : `Client budget: ${amount}.`, "What budget should I work within?");
       }
       const responsibility = quote.match(/\b(?:I|we)(?:['’]ll| will)\s+(send|share|provide|supply|write)\s+(.+?)[.!?]?$/i);
       if (responsibility && !isExclusion) {
@@ -297,12 +297,15 @@ function collectLocalSuggestions(sources: Source[]) {
   return suggestions;
 }
 
-export function localReview(sources: Source[], notice?: string): Review {
+export function localReview(sources: Source[], aiMessage?: string): Review {
   const recognized = verifySuggestions(sources, collectLocalSuggestions(sources));
+  const notice = recognized.length
+    ? aiMessage && `${aiMessage} BriefReady checked the message instead. Review the findings before you copy the draft.`
+    : `${aiMessage ? `${aiMessage} ` : ""}We couldn’t pick out project details automatically. Select Add a review item and use the client’s exact words.`;
   return {
     items: addMissingItems(recognized),
     method: recognized.length ? "local" : "manual",
-    notice: notice ?? (recognized.length ? undefined : "This request needs a manual review. Add a requirement and attach an exact quote from the original."),
+    notice,
   };
 }
 
@@ -357,39 +360,41 @@ export function deliverableChecklist(items: ReviewItem[]) {
     .map((item) => actions[item.summary] ?? item.summary))];
 }
 
-export function createBrief(items: ReviewItem[]) {
+export type BriefSection = { title: string; entries: string[]; whenEmpty?: string; checklist?: boolean };
+
+export function briefSections(items: ReviewItem[]): BriefSection[] {
   const confirmed = items.filter((item) => item.status === "confirmed" && item.evidence);
-  const bullets = (values: string[], fallback: string) => values.length ? [...new Set(values)].map((value) => `- ${value}`).join("\n") : fallback;
-  const detailGroups: { label: string; categories: Category[] }[] = [
-    { label: "Client responsibilities", categories: ["content"] },
-    { label: "Budget and timing", categories: ["budget", "date"] },
-    { label: "Pages and implementation", categories: ["scope", "pages", "feature", "constraint"] },
-    { label: "Sign-off", categories: ["approval"] },
+  const detailGroups: { title: string; categories: Category[] }[] = [
+    { title: "What the client will provide", categories: ["content"] },
+    { title: "Budget and dates", categories: ["budget", "date"] },
+    { title: "Pages and features", categories: ["scope", "pages", "feature", "constraint"] },
+    { title: "Who approves the work", categories: ["approval"] },
   ];
-  const details = detailGroups.flatMap(({ label, categories: group }) => {
+  const details = detailGroups.flatMap(({ title, categories: group }) => {
     const entries = confirmed.filter((item) => item.kind === "detail" && group.includes(item.category));
-    return entries.length ? [`${label}\n${bullets(entries.map((item) => item.summary), "")}`] : [];
+    return entries.length ? [{ title, entries: entries.map((item) => item.summary) }] : [];
   });
-  const listOpenItems = (status: "unclear" | "missing", fallback: string) =>
-    bullets(items.filter((item) => item.status === status).map((item) => `${categories[item.category]} — ${item.summary}`), fallback);
-  return [
-    "PROJECT BRIEF · DRAFT FOR CLIENT REVIEW",
-    "",
-    "Deliverables checklist",
-    bullets(deliverableChecklist(items).map((task) => `[ ] ${task}`), "To be confirmed"),
-    "",
-    "Confirmed details",
-    details.join("\n\n") || "To be confirmed",
-    "",
-    "Explicit exclusions",
-    bullets(confirmed.filter((item) => item.kind === "exclusion").map((item) => item.summary), "None confirmed"),
-    "",
-    "Needs clarification",
-    listOpenItems("unclear", "No tentative or conflicting details flagged."),
-    "",
-    "Missing from the request",
-    listOpenItems("missing", "No missing details flagged."),
-  ].join("\n");
+  const openItems = (status: "unclear" | "missing") =>
+    items.filter((item) => item.status === status).map((item) => `${categories[item.category]} — ${item.summary}`);
+  const sections: BriefSection[] = [
+    { title: "Work to deliver", entries: deliverableChecklist(items), whenEmpty: "Agree what work to include before quoting.", checklist: true },
+    ...details,
+    { title: "Work left out", entries: confirmed.filter((item) => item.kind === "exclusion").map((item) => item.summary) },
+    { title: "Still to agree", entries: openItems("unclear") },
+    { title: "Details still missing", entries: openItems("missing") },
+  ];
+  return sections.filter(({ entries, whenEmpty }) => entries.length || whenEmpty)
+    .map((section) => ({ ...section, entries: [...new Set(section.entries)] }));
+}
+
+export function formatBrief(sections: BriefSection[]) {
+  return ["PROJECT BRIEF FOR CLIENT REVIEW", ...sections.map(({ title, entries, whenEmpty, checklist }) =>
+    [title, ...(entries.length ? entries.map((entry) => `- ${checklist ? "[ ] " : ""}${entry}`) : [whenEmpty])].join("\n"),
+  )].join("\n\n");
+}
+
+export function createBrief(items: ReviewItem[]) {
+  return formatBrief(briefSections(items));
 }
 
 export type QuoteQuestion = { topic: string; text: string };

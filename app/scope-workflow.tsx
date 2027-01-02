@@ -89,16 +89,19 @@ export function ScopeWorkflow({ scopeFile, onFileError, original, review, source
       <input ref={scopeFile} type="file" accept=".json,application/json" aria-label="BriefReady scope file" hidden onChange={importScope} />
 
       {review && (
-        <div className="scope-grid">
-          <ReplyReview key={draftSession} original={original} items={review.items} onAppend={onAppend} onApply={onApply} />
-          <ApprovalEditor
-            key={scopeSession}
-            review={review}
-            sources={sources}
-            previous={scope}
-            onSave={(nextScope) => openScope(nextScope, "Approval recorded. Download the scope file to keep a copy.")}
-          />
-        </div>
+        <>
+          <p className="field-help">When the client answers your questions, add their reply to update the brief. When they approve the work in writing, save a copy of what you agreed to deliver.</p>
+          <div className="scope-grid">
+            <ReplyReview key={draftSession} original={original} items={review.items} onAppend={onAppend} onApply={onApply} />
+            <ApprovalEditor
+              key={scopeSession}
+              review={review}
+              sources={sources}
+              previous={scope}
+              onSave={(nextScope) => openScope(nextScope, "Approval recorded. Download the scope file to keep a copy.")}
+            />
+          </div>
+        </>
       )}
 
       {scope && (
@@ -137,7 +140,7 @@ export function ScopeWorkflow({ scopeFile, onFileError, original, review, source
                 <ul>{scope.openDecisions.map((decision, index) => <li key={index}>{decision}</li>)}</ul>
               </details>
             )}
-            <p className="field-help">The file contains approved excerpts and the approval message. Keep it with your project records.</p>
+            <p className="field-help">Reopen this download if the client asks for more work later. It keeps the agreed work and the client’s approval together.</p>
           </section>
 
           <ScopeComparison key={scopeSession} scope={scope} />
@@ -183,7 +186,7 @@ function ReplyReview({ original, items, onAppend, onApply }: {
       </div>
       <form onSubmit={submit}>
         <label className="field-label" htmlFor="reply-input">Paste the client’s reply</label>
-        <p className="field-help" id="reply-help">Use the words the client sent. Your existing review stays in place while you check the suggested updates.</p>
+        <p className="field-help" id="reply-help">Paste what the client sent back. Choose which details to add or replace in your brief.</p>
         <textarea
           id="reply-input"
           value={reply}
@@ -287,14 +290,14 @@ function ApprovalEditor({ review, sources, previous, onSave }: {
   return (
     <section className="panel" aria-labelledby="approval-title">
       <div className="panel-heading"><h2 id="approval-title">Record client approval</h2></div>
-      <p className="field-help">Save the confirmed review items after the client approves them in writing. Open decisions stay visible as unresolved.</p>
+      <p className="field-help">Paste the client’s written approval to save what you both agreed you’ll deliver. Anything still open stays on the list of decisions to make.</p>
       <details className="open-decisions">
         <summary>Preview the scope ({approved.length} confirmed, {openCount} open)</summary>
         {approved.length > 0
           ? <ul>{approved.map((item, index) => <li key={index}>{item.summary}{item.kind === "exclusion" ? " (excluded)" : ""}</li>)}</ul>
           : <p>No confirmed items yet.</p>}
       </details>
-      {!canSave && <p className="field-help">Confirm at least one deliverable with a client excerpt to save a scope.</p>}
+      {!canSave && <p className="field-help">To save this, first confirm at least one task in the review using the client’s exact words.</p>}
       <form className="approval-form" onSubmit={save}>
         {previous && (
           <label className="opt-in"><input type="checkbox" checked={revision} onChange={(event) => setRevision(event.target.checked)} />
@@ -348,7 +351,7 @@ function ScopeComparison({ scope }: { scope: ApprovedScope }) {
         <h2 id="comparison-title">Check a later request</h2>
         <button className="quiet" type="button" onClick={() => change(exampleFollowUp)}>Load sample follow-up</button>
       </div>
-      <p className="field-help" id="comparison-help">Compare a new message with approved version {scope.version}. Check the results before you revise the quote or timeline.</p>
+      <p className="field-help" id="comparison-help">Paste a new request to check what’s already included in version {scope.version} and what could change your price or delivery date.</p>
       <form onSubmit={compare}>
         <label className="field-label" htmlFor="follow-up">Paste the later request</label>
         <textarea id="follow-up" rows={4} value={message} aria-describedby={error ? "comparison-help comparison-error" : "comparison-help"} aria-invalid={Boolean(error)} onChange={(event) => change(event.target.value)} />

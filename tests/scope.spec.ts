@@ -16,6 +16,7 @@ test("review the request and reply, approve, reopen the download, compare twice,
   await reply.getByRole("button", { name: "Load studio reply" }).click();
   await reply.getByRole("button", { name: "Review reply" }).click();
   await expect(page.getByRole("region", { name: "Original request" }).locator("pre")).toContainText("Client reply:");
+  await page.getByRole("region", { name: "Draft brief", exact: true }).getByText("Edit brief text", { exact: true }).click();
   const brief = page.getByRole("textbox", { name: "Draft brief", exact: true });
   await expect(brief).toHaveValue(/\[ \] Build the studio website\./);
   await expect(brief).not.toHaveValue(/\[ \] Build the one-page website\./);
@@ -32,7 +33,7 @@ test("review the request and reply, approve, reopen the download, compare twice,
   await launch.getByLabel("Apply to").selectOption({ label: "Launch or delivery date needs confirmation." });
   await launch.getByRole("button", { name: "Replace item" }).click();
   await expect(brief).toHaveValue(/\[ \] Build the one-page website\./);
-  await expect(brief).toHaveValue(/Explicit exclusions\n- Online booking/);
+  await expect(brief).toHaveValue(/Work left out\n- Online booking/);
   await expect(brief).not.toHaveValue(/\[ \] Online booking/);
 
   const approval = page.getByRole("region", { name: "Record client approval" });
