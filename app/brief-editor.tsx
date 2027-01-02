@@ -62,13 +62,17 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
   const scopeFileErrorMessage = useRef<HTMLParagraphElement>(null);
   const replaceExampleButton = useRef<HTMLButtonElement>(null);
   const workspaceSection = useRef<HTMLElement>(null);
+  const workbench = useRef<HTMLDivElement>(null);
   const sources = getSources(original);
   const groupedItems: Record<Status, ReviewItem[]> = { confirmed: [], unclear: [], missing: [] };
   for (const item of review?.items ?? []) groupedItems[item.status].push(item);
   const editingStatus = review?.items.find((item) => item.id === editingItem)?.status;
-  const visibleGroups = reviewStatuses.filter((status) => filter === "all" || status === filter || status === editingStatus);
+  const visibleGroups = reviewStatuses.filter((status) =>
+    status === filter || status === editingStatus || (filter === "all" && groupedItems[status].length > 0),
+  );
   const questionDraft = review ? createQuestions(review.items) : "";
   const hasRequestEdits = Boolean(review && input !== original);
+  const originalExpanded = showOriginal || Boolean(highlight);
 
   useEffect(() => {
     const workspace = workspaceSection.current;
@@ -101,7 +105,7 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
     setQueuedExample(null);
     setDraftSession((session) => session + 1);
     requestAnimationFrame(() => {
-      resultHeading.current?.scrollIntoView({ block: "start" });
+      workbench.current?.scrollIntoView({ block: "start" });
       resultHeading.current?.focus({ preventScroll: true });
     });
   }
@@ -247,19 +251,31 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
 
           {review && (
             <nav className="workflow-nav" aria-label="Project workflow">
-              <a href="#review-title">Review</a>
-              <a href="#brief-and-questions">Draft brief</a>
+              <a href="#request-title">Original</a>
+              <a href="#review-results">Review</a>
+              <a href="#brief-and-questions" aria-label="Drafts for questions and the brief">Drafts</a>
               <a href="#scope-workflow">Reply &amp; scope</a>
             </nav>
           )}
 
-          <div className="workbench" data-has-review={Boolean(review)}>
+          <div ref={workbench} className="workbench" data-has-review={Boolean(review)}>
             <section className="panel request-panel" aria-labelledby="request-title">
               <div className="panel-heading">
-                <h2 id="request-title">{editingRequest ? "Project request" : "Original request"}</h2>
+                <h2 id="request-title" tabIndex={-1}>{editingRequest ? "Project request" : "Original request"}</h2>
                 {editingRequest
                   ? <button type="button" className="quiet" disabled={pending} onClick={() => loadExample(studioExample)}>Load example</button>
-                  : <button type="button" className="quiet" onClick={editRequest}>{hasRequestEdits ? "Continue editing request" : "Edit request"}</button>}
+                  : (
+                    <div className="request-tools">
+                      <button
+                        type="button"
+                        className="quiet"
+                        aria-controls="original-content"
+                        aria-expanded={originalExpanded}
+                        onClick={() => { setShowOriginal(!originalExpanded); setHighlight(null); }}
+                      >{originalExpanded ? "Hide original text" : "Show original text"}</button>
+                      <button type="button" className="quiet" onClick={editRequest}>{hasRequestEdits ? "Continue editing request" : "Edit request"}</button>
+                    </div>
+                  )}
               </div>
               {editingRequest ? (
                 <form onSubmit={submitReview}>
@@ -307,28 +323,18 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                   {review && <p className="field-help">Reviewing the updated request replaces the current review and draft.</p>}
                 </form>
               ) : (
-                <>
-                  <div className="source-actions">
-                    <button
-                      type="button"
-                      className="quiet source-toggle"
-                      aria-controls="original-content"
-                      aria-expanded={showOriginal || Boolean(highlight)}
-                      onClick={() => { setShowOriginal(!showOriginal && !highlight); setHighlight(null); }}
-                    >{showOriginal || highlight ? "Hide original text" : "Show original text"}</button>
-                    {highlight && <button type="button" className="quiet source-return" onClick={returnToReviewItem}>Back to review item</button>}
-                  </div>
-                  <div id="original-content" className="original-content" data-expanded={showOriginal || Boolean(highlight)}>
-                    <p className="field-help">Select a quoted excerpt in the review to find it here.</p>
-                    <pre className="original">{highlight
-                      ? <>{original.slice(0, highlight.start)}<mark ref={highlightMark} tabIndex={-1}>{original.slice(highlight.start, highlight.end)}</mark>{original.slice(highlight.end)}</>
-                      : original}</pre>
-                  </div>
-                </>
+                <div id="original-content" hidden={!originalExpanded}>
+                  {highlight
+                    ? <button type="button" className="quiet source-return" onClick={returnToReviewItem}>Back to review item</button>
+                    : <p className="field-help">Select a quoted excerpt in the review to find it here.</p>}
+                  <pre className="original" tabIndex={0} aria-label="Original request text">{highlight
+                    ? <>{original.slice(0, highlight.start)}<mark ref={highlightMark} tabIndex={-1}>{original.slice(highlight.start, highlight.end)}</mark>{original.slice(highlight.end)}</>
+                    : original}</pre>
+                </div>
               )}
             </section>
 
-            <section className="panel review-panel" aria-labelledby="review-title" aria-busy={pending}>
+            <section id="review-results" className="panel review-panel" aria-labelledby="review-title" aria-busy={pending} tabIndex={-1}>
               <div className="panel-heading">
                 <h2 id="review-title" ref={resultHeading} tabIndex={-1}>Request review</h2>
                 {review && <span className="method">{methods[review.method]}</span>}
@@ -342,18 +348,6 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
               ) : (
                 <>
                   {review.notice && <p className="field-help">{review.notice}</p>}
-                  <CopyEditor
-                    key={draftSession}
-                    compact
-                    id="client-questions"
-                    title="Questions for the client"
-                    help="Review or edit this message before you send it."
-                    label="Copy questions"
-                    value={questionsOverride ?? questionDraft}
-                    emptyMessage={!questionDraft && questionsOverride === null ? "No open questions were flagged for this request." : undefined}
-                    onChange={setQuestionsOverride}
-                    reset={questionsOverride === null ? undefined : () => setQuestionsOverride(null)}
-                  />
                   <div className="review-filters" role="group" aria-label="Filter review by status">
                     {(Object.entries(filters) as [ReviewFilter, string][]).map(([value, label]) => (
                       <button key={value} type="button" className="filter-button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
@@ -402,13 +396,24 @@ export function BriefEditor({ aiAvailable }: { aiAvailable: boolean }) {
                 </>
               )}
             </section>
+            {review && (
+              <div className="outputs" id="brief-and-questions" tabIndex={-1}>
+                <CopyEditor
+                  key={`questions-${draftSession}`}
+                  compact
+                  id="client-questions"
+                  title="Questions for the client"
+                  help="Review or edit this message before you send it."
+                  label="Copy questions"
+                  value={questionsOverride ?? questionDraft}
+                  emptyMessage={!questionDraft && questionsOverride === null ? "No open questions were flagged for this request." : undefined}
+                  onChange={setQuestionsOverride}
+                  reset={questionsOverride === null ? undefined : () => setQuestionsOverride(null)}
+                />
+                <CopyEditor key={`brief-${draftSession}`} id="draft-brief" title="Draft brief" help="Confirmed work, client responsibilities, budget, timing, exclusions, and open decisions." label="Copy brief" value={briefOverride ?? createBrief(review.items)} onChange={setBriefOverride} reset={briefOverride === null ? undefined : () => setBriefOverride(null)} />
+              </div>
+            )}
           </div>
-
-          {review && (
-            <div className="outputs" id="brief-and-questions" tabIndex={-1}>
-              <CopyEditor key={draftSession} id="draft-brief" title="Draft brief" help="Confirmed work, client responsibilities, budget, timing, exclusions, and open decisions." label="Copy brief" value={briefOverride ?? createBrief(review.items)} onChange={setBriefOverride} reset={briefOverride === null ? undefined : () => setBriefOverride(null)} />
-            </div>
-          )}
           <ScopeWorkflow
             scopeFile={scopeFile}
             onFileError={reportScopeFileError}
@@ -493,7 +498,6 @@ function CopyEditor({ id, title, help, label, value, onChange, reset, compact = 
   const [feedback, setFeedback] = useState<{ value: string; message: string } | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const Container = compact ? "aside" : "section";
-  const Heading = compact ? "h3" : "h2";
 
   async function copy() {
     try {
@@ -507,9 +511,9 @@ function CopyEditor({ id, title, help, label, value, onChange, reset, compact = 
   }
 
   return (
-    <Container className={compact ? "quote-decisions" : "panel output-panel"} aria-labelledby={`${id}-title`}>
+    <Container className={compact ? "panel quote-decisions" : "panel output-panel"} aria-labelledby={`${id}-title`}>
       <div className="panel-heading">
-        <Heading id={`${id}-title`}>{emptyMessage ? title : <label htmlFor={id}>{title}</label>}</Heading>
+        <h2 id={`${id}-title`}>{emptyMessage ? title : <label htmlFor={id}>{title}</label>}</h2>
         {!emptyMessage && <button type="button" className="primary copy-action" disabled={!value.trim()} onClick={copy}>{label}</button>}
       </div>
       {emptyMessage ? <p className="field-help">{emptyMessage}</p> : (

@@ -41,7 +41,7 @@ test("review the studio example, highlight evidence, edit, and copy both outputs
   await expect(confirmed.getByText(/online booking/i)).toHaveCount(0);
   await expect(unclear.getByText(/Online booking baad mein dekhte hain/)).toBeVisible();
   await expect(missing.getByText("Who supplies the website copy")).toBeVisible();
-  const priorities = review.getByRole("complementary", { name: "Questions for the client" });
+  const priorities = page.getByRole("complementary", { name: "Questions for the client" });
   const questions = priorities.getByRole("textbox", { name: "Questions for the client" });
   await expect(questions).toHaveValue(/WhatsApp or a form.*online booking/);
   await expect(questions).toHaveValue(/target launch date.*copy and photos/);
@@ -93,6 +93,8 @@ test("manual confirmation requires an exact source excerpt", async ({ page }) =>
   await page.getByRole("button", { name: "Review manually" }).click();
   await page.getByRole("button", { name: "Add a review item" }).click();
   const editor = page.locator(".item-editor");
+  await expect(page.getByRole("region", { name: "Confirmed by the client" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Needs clarification" })).toHaveCount(0);
   await editor.getByLabel("Status").selectOption("confirmed");
   await editor.getByLabel("Brief section").selectOption("deliverable");
   await editor.getByLabel("Requirement or open decision").fill("Build a resources page.");
@@ -111,8 +113,8 @@ test("phone navigation filters reviews, returns from evidence, and preserves req
   await page.getByRole("button", { name: "Review request", exact: true }).click();
   const workflow = page.getByRole("navigation", { name: "Project workflow" });
   await expect(page.getByRole("button", { name: "Show original text" })).toHaveAttribute("aria-expanded", "false");
-  await workflow.getByRole("link", { name: "Draft brief" }).click();
-  await expect(page.getByRole("heading", { name: "Draft brief", exact: true })).toBeInViewport();
+  await workflow.getByRole("link", { name: "Drafts for questions and the brief" }).click();
+  await expect(page.getByRole("heading", { name: "Questions for the client", exact: true })).toBeInViewport();
   await workflow.getByRole("link", { name: "Review", exact: true }).click();
 
   const unclear = page.getByRole("group", { name: "Filter review by status" }).getByRole("button", { name: /^Unclear/ });
@@ -121,7 +123,7 @@ test("phone navigation filters reviews, returns from evidence, and preserves req
   await expect(page.getByRole("region", { name: "Confirmed by the client" })).toHaveCount(0);
   const evidence = page.getByRole("button", { name: /Pasted request.*Online booking baad mein/ });
   await evidence.click();
-  await expect(page.locator("mark")).toBeVisible();
+  await expect(page.locator("mark")).toBeInViewport();
   await page.getByRole("button", { name: "Back to review item" }).click();
   await expect(evidence).toBeFocused();
   await expect(page.getByRole("button", { name: "Show original text" })).toHaveAttribute("aria-expanded", "false");
