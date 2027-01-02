@@ -51,6 +51,7 @@ test("OpenRouter receives the schema and only verified client evidence reaches t
   assert.equal(typeof options?.body, "string");
   const payload = JSON.parse(options?.body as string);
   assert.equal(payload.model, "openai/gpt-4.1-mini");
+  assert.equal(payload.reasoning, undefined);
   assert.deepEqual(payload.provider, { require_parameters: true, data_collection: "deny" });
   assert.equal(payload.response_format.type, "json_schema");
   assert.equal(payload.response_format.json_schema.strict, true);
@@ -58,6 +59,22 @@ test("OpenRouter receives the schema and only verified client evidence reaches t
   assert.deepEqual(JSON.parse(payload.messages[1].content), [{
     id: "source-1", label: "Email", kind: "client", text: "I need a landing page with a contact form.",
   }]);
+});
+
+test("DeepSeek Flash 1214 reserves the response budget for review JSON", async (t) => {
+  process.env.OPENROUTER_MODEL = "deepseek/deepseek-v4.1-flash-1214";
+  t.after(() => { delete process.env.OPENROUTER_MODEL; });
+  const fetchStub = t.mock.method(globalThis, "fetch", async () => Response.json({
+    choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ suggestions: [suggestion] }) } }],
+  }));
+  const response = await submitReview();
+  assert.equal((await response.json()).method, "ai");
+  assert.equal(fetchStub.mock.callCount(), 1);
+  const [, options] = fetchStub.mock.calls[0].arguments;
+  const payload = JSON.parse(options?.body as string);
+  assert.equal(payload.model, "deepseek/deepseek-v4.1-flash-1214");
+  assert.deepEqual(payload.reasoning, { effort: "none" });
+  assert.equal(payload.response_format.type, "json_schema");
 });
 
 test("a rejected or truncated OpenRouter completion falls back to local review", async (t) => {
@@ -70,13 +87,13 @@ test("a rejected or truncated OpenRouter completion falls back to local review",
     Response.json({
       choices: [{
         finish_reason: "length",
-        message: { content: JSON.stringify({ suggestions: [suggestion] }) },
+        message: { content: null },
       }],
     }),
   ];
   const fetchStub = t.mock.method(globalThis, "fetch", async () => responses.shift()!);
 
-  for (const reason of [/rejected the API key/, /credit or spending limit/, /reached a request limit/, /couldn’t be turned into a review/]) {
+  for (const reason of [/rejected the API key/, /credit or spending limit/, /reached a request limit/, /response limit before finishing/]) {
     const response = await submitReview();
     assert.equal(response.status, 200);
     const review = await response.json();

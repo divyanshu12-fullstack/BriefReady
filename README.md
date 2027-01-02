@@ -19,6 +19,8 @@ Copy `.env.example` to `.env.local`, then fill in `OPENROUTER_API_KEY` with a ke
 
 When OpenRouter is configured, **Use AI review** is selected by default. **Review request** sends the pasted text through OpenRouter in this mode. Clear the checkbox to run the rule-based review in your browser. Use fictional or redacted examples in a public demo. If OpenRouter is unavailable or returns an unusable result, the app runs the local review.
 
+With `OPENROUTER_MODEL=deepseek/deepseek-v4.1-flash-1214`, BriefReady turns off extended reasoning so DeepSeek can use the response budget for the structured review.
+
 ## The core workflow
 
 1. Paste the client’s message as written. If you combine multiple sources, you can label chat and email excerpts with `WhatsApp:` or `Email:`. Label your own call notes with `Phone notes:` so they stay unverified.

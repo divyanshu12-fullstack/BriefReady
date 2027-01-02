@@ -7,7 +7,7 @@ import {
   requestError,
   verifySuggestions,
 } from "../../../lib/review.ts";
-import { modelReview, OpenRouterRequestError } from "../../../lib/openrouter.ts";
+import { modelReview, OpenRouterOutputLimitError, OpenRouterRequestError } from "../../../lib/openrouter.ts";
 
 const requestSchema = z.object({
   text: z.string().max(MAX_REQUEST_LENGTH),
@@ -19,6 +19,9 @@ let usageWindow = 0;
 let calls = 0;
 
 function aiFailureMessage(error: unknown) {
+  if (error instanceof OpenRouterOutputLimitError) {
+    return "OpenRouter reached its response limit before finishing. Try reviewing a shorter part of the request.";
+  }
   if (error instanceof OpenRouterRequestError) {
     switch (error.status) {
       case 401: return "OpenRouter rejected the API key. Check the key in your settings before trying AI again.";

@@ -16,8 +16,8 @@ const reviewSchema = z.strictObject({ suggestions: z.array(suggestionSchema) });
 const { $schema: _schemaVersion, ...jsonSchema } = z.toJSONSchema(reviewSchema);
 const responseSchema = z.object({
   choices: z.array(z.object({
-    finish_reason: z.literal("stop"),
-    message: z.object({ content: z.string() }),
+    finish_reason: z.string(),
+    message: z.object({ content: z.string().nullish() }),
   })).nonempty(),
 });
 const instructions = `Review a pasted freelance project request in English or Hinglish.
@@ -35,7 +35,12 @@ export class OpenRouterRequestError extends Error {
   }
 }
 
+export class OpenRouterOutputLimitError extends Error {}
+
 export async function modelReview(sources: Source[], key: string, signal: AbortSignal): Promise<Suggestion[]> {
+  const model = process.env.OPENROUTER_MODEL?.trim() || "openai/gpt-4.1-mini";
+  // Keep the output budget available for the review JSON on this model.
+  const reasoning = model === "deepseek/deepseek-v4.1-flash-1214" ? { effort: "none" } : undefined;
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -43,7 +48,8 @@ export async function modelReview(sources: Source[], key: string, signal: AbortS
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: process.env.OPENROUTER_MODEL?.trim() || "openai/gpt-4.1-mini",
+      model,
+      reasoning,
       messages: [
         { role: "system", content: instructions },
         { role: "user", content: JSON.stringify(sources.map(({ id, label, kind, text }) => ({ id, label, kind, text }))) },
@@ -65,7 +71,10 @@ export async function modelReview(sources: Source[], key: string, signal: AbortS
   });
   if (!response.ok) throw new OpenRouterRequestError(response.status);
   const result = responseSchema.parse(await response.json());
-  const output = result.choices[0].message.content;
+  const choice = result.choices[0];
+  if (choice.finish_reason === "length") throw new OpenRouterOutputLimitError("The OpenRouter response hit its token limit.");
+  const output = choice.message.content;
+  if (choice.finish_reason !== "stop" || !output?.trim()) throw new SyntaxError("OpenRouter did not return a complete review.");
   return reviewSchema.parse(JSON.parse(output)).suggestions.slice(0, 20).filter((item) =>
     item.summary.length <= 360 && item.quote.length <= 800 && item.question.length <= 260,
   );
